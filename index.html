@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Vyom • Orbit lab</title>
+<style>
+*{box-sizing:border-box}body{background:#071421;color:#edf5ff;font:16px system-ui;margin:5vw auto;padding:0 5%;max-width:1200px}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #334456;padding-bottom:20px}b{font-size:23px}small,h3{font:12px monospace;letter-spacing:2px;color:#72ead3}h1{font-size:clamp(28px,4vw,55px);letter-spacing:-.04em;margin-bottom:8px}p,footer{color:#acbfd2;line-height:1.6}
+main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin:32px 0}article,aside{background:#102236;border:1px solid #293e53;padding:24px;border-radius:18px}
+label{display:block;margin:15px 0}input{accent-color:#69ecd1}button,select{background:#203c54;border:1px solid #436079;border-radius:8px;color:white;padding:9px 14px;font:inherit}select{width:100%}svg{width:100%;display:block}strong{font-size:24px}#time{width:100%}footer{font-size:14px}@media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+<header><b>◒ Vyom</b><small>INDIA &nbsp; / &nbsp; OFFLINE SIMULATION</small></header>
+<h1>Satellite link lab</h1><p>Explore a synthetic fleet of 720 satellites at 550 km. Change the terminal or take a gateway offline.</p>
+<main><article><section><small id="status"></small><button id="play">Play ×100</button></section>
+<svg viewBox="0 0 600 280" role="img" aria-label="Schematic terminal to satellite to gateway path">
+<g fill="none" stroke="#34516a"><path d="M10 145Q300 -90 590 145" stroke-dasharray="4 6"/><path d="M0 245 Q300 90 600 245" fill="#16334b"/></g>
+<g id="path" stroke="#72ead3" fill="#72ead3"><path d="M95 204L300 28 505 204" fill="none" stroke-width="3"/><circle cx="300" cy="28" r="9"/><circle cx="95" cy="204" r="6"/><circle cx="505" cy="204" r="6"/></g>
+<g fill="white" text-anchor="middle" font-family="system-ui" font-size="18"><text x="300" y="77" id="sat"/><text x="95" y="245" id="city"/><text x="505" y="245" id="hub"/></g></svg>
+<section><div>Propagation RTT<br><strong id="delay"></strong></div><div>Elevation<br><strong id="angle"></strong></div><div>Paths<br><strong id="count"></strong></div></section>
+<label>Elapsed seconds · <output id="seconds"></output><input id="time" type="range" min="0" max="719" value="0"></label>
+<p id="event" role="status"></p>
+<h3>TWO HOURS / PROPAGATION HISTORY</h3>
+<canvas id="plot" width="720" height="120" style="width:100%;background:#081828" aria-label="Round trip propagation time. Orange marks disconnected samples."></canvas>
+<p>Teal · delay from 0 to 25 ms &nbsp; Orange · unavailable</p>
+<p id="stats"></p><button id="download">Export history CSV</button>
+<h3>OUTAGES / SECONDS</h3><div id="gaps" style="max-height:150px;overflow:auto"></div></article>
+<aside><h3>TERMINAL</h3><select id="site" aria-label="Terminal city"></select><label>Minimum elevation<select id="mask"><option>25</option><option>35</option><option>45</option></select></label><label>Route tolerance (ms)<select id="margin"><option>0</option><option selected>1</option><option>2</option></select></label><h3>FIXED TERMINAL / MOCK EVIDENCE</h3><label>Offset from binding (m)<input style="width:100%;padding:8px" id="offset" type="number" value="0" min="0"></label><p>Assumed uncertainty ±10 m</p><div id="checks"></div><h3>INDIAN GATEWAYS</h3><div id="stations"></div><button id="reset">Reset scenario</button></aside></main>
+<footer>Illustrative path only. Delay excludes processing, queues and terrestrial links. No RF transmission or subscriber data.</footer>
+<script src="model.js"></script><script src="ui.js"></script></html>

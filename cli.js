@@ -1,0 +1,27 @@
+'use strict';
+const {fixture,run,sites}=require('./model');
+const cases={
+  fastest:p=>p.margin=0,
+  sticky:()=>{},
+  obstructed:p=>p.mask=35,
+  gateway_loss:(p,t)=>{if(t>=1200&&t<1800)p.online.Mumbai=false},
+  restricted:(p,t)=>{if(t>=1200&&t<1800)p.clear=false}
+};
+function benchmark(){
+  const rows=['site,scenario,connected_seconds,route_changes,p95_propagation_ms,longest_gap_seconds'];
+  for(const site of Object.keys(sites))for(const [scenario,change] of Object.entries(cases)){
+    const r=run(fixture(site),720,change);
+    rows.push([site,scenario,Math.round(r.availability*7200),r.switches,r.p95?.toFixed(3),Math.max(0,...r.outages.map(o=>o.end-o.start))].join(','));
+  }
+  return rows.join('\n');
+}
+function metrics(r){
+  return ['# TYPE vyom_connected_ratio gauge','vyom_connected_ratio '+r.availability,
+    '# TYPE vyom_route_changes gauge','vyom_route_changes '+r.switches,
+    '# TYPE vyom_p95_propagation_seconds gauge','vyom_p95_propagation_seconds '+(r.p95===null?'NaN':r.p95/1000)].join('\n');
+}
+if(require.main===module){
+  if(process.argv[2]==='metrics')console.log(metrics(run(fixture())));
+  else console.log(benchmark());
+}
+module.exports={benchmark,metrics};
