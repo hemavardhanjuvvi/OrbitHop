@@ -17,6 +17,16 @@ Extract the project and open **index.html** in a modern browser. Pick a city and
 
 Changing cities in the dashboard selects another synthetic terminal with its own binding. Programmatic changes to a terminal's site without a matching boundSite fail. Grant fields and gateway availability must be explicit own properties. The default evidence interval is [0, 86400) in simulated seconds. The expired case ends it at 3600. The model rejects any ten-second sample that would straddle expiration. The longest continuous interruption spans consecutive causes even though the timeline lists them separately.
 
+## From orbital coverage to warning delivery
+
+1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval.
+2. Choose **Download Kavach trace**. Open [Kavach](https://github.com/hemu171/Kavach) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute.
+3. Compare warning delivery with the longest successful SOS wait. Try a later outage or change the elevation mask. The models use synthetic capacity and geometric visibility, not measured throughput.
+
+The gold strip marks samples with an eligible alternate using both a different satellite and a different gateway. The alternate with the lowest propagation time is shown and exported in the history CSV. A shared power supply, operator or ground network can still affect both paths. No capacity is reserved.
+
+The JSON contract contains exactly three fields. **format** is vyom-link-v1, **seconds** is 10, and **states** is a string of 720 samples in order from second 0. Each character describes a ten-second interval. 1 means connected, G means no gateway, P means a policy denial and S means a visibility gap. Policy takes precedence. No city, position, device identifier, eligibility details or message content is exported in this file. The ordinary history CSV is a separate diagnostic report.
+
 ## Reproduce with Node.js 22
 
 ~~~sh

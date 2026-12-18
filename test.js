@@ -108,12 +108,14 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   }
   for(const [,id] of read('index.html').matchAll(/ id="([^"]+)"/g))nodes[id]=element();
   for(const [id,value] of Object.entries({time:0,mask:25,margin:1,site:'Pune',validity:86400}))nodes[id].value=value;
-  nodes.offset.valueAsNumber=0;
+  nodes.start.valueAsNumber=nodes.duration.valueAsNumber=nodes.offset.valueAsNumber=0;
   const ctx=vm.createContext({structuredClone,clearInterval,Option:class {},document:{
     getElementById:id=>nodes[id],createElement:element,querySelector:()=>aside}});
   for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))
     vm.runInContext(read(file),ctx,{filename:file});
   assert.equal(nodes.hub.textContent,'Mumbai');
+  nodes.duration.valueAsNumber=121;aside.oninput();assert(nodes.trace.disabled);
+  nodes.duration.valueAsNumber=0;
   nodes.Mumbai.checked=false;aside.oninput();
   assert.equal(nodes.hub.textContent,'Hyderabad');
   nodes.validity.value=3600;nodes.time.value=360;aside.oninput();
@@ -121,4 +123,35 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   assert.match(nodes.event.textContent,/validity/);
   nodes.time.value=359;nodes.time.oninput();
   assert.doesNotMatch(nodes.event.textContent,/validity/);
+});
+const {exportTrace,outageWindow}=require('./trace');
+test('trace preserves outage boundaries and excludes identifying metadata',()=>{
+  const p=fixture();p.expiresAt=1200;
+  const data=JSON.parse(exportTrace(run(p,720,outageWindow(5,10))));
+  assert.deepEqual(data,{format:'vyom-link-v1',seconds:10,states:'1'.repeat(30)+'G'.repeat(60)+'1'.repeat(30)+'P'.repeat(600)});
+});
+test('invalid outages and incomplete histories are rejected',()=>{
+  for(const n of [NaN,1.5,-2,121])assert.throws(()=>outageWindow(0,n));
+  assert.throws(()=>outageWindow(119,2));
+  assert.throws(()=>exportTrace(run(fixture(),2)));
+  const r=run(fixture(),720,outageWindow(0,120));r.rows[5].t=4;
+  assert.throws(()=>exportTrace(r));
+});
+test('gateway recovery never restores a denied terminal',()=>{
+  const p=fixture();p.clear=false;
+  assert.equal(JSON.parse(exportTrace(run(p,720,outageWindow(0,10)))).states,'P'.repeat(720));
+});
+test('backup requires distinct endpoints and passes the same eligibility checks',()=>{
+  const p=fixture(),r=run(p,60);
+  assert(r.backupSeconds>0);
+  for(const {route,backup} of r.rows)if(backup){
+    assert.notEqual(route.id,backup.id);
+    assert.notEqual(route.hub,backup.hub);
+    assert(backup.el>=25&&backup.down>=25);
+  }
+  p.online={Mumbai:true};
+  const one=evaluate(0,p);
+  assert(one.paths>1);assert.equal(one.backup,null);
+  p.clear=false;
+  assert.equal(evaluate(0,p).backup,null);
 });

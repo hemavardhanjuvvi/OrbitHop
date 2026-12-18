@@ -55,7 +55,7 @@ function evaluate(t,p,previous,span=1){
   if(!Number.isSafeInteger(span)||span<1||!Number.isSafeInteger(t+span))throw RangeError('Invalid interval');
   const issues=policy(p,t);
   if(!issues.includes('evidenceWindow')&&p.expiresAt<t+span)issues.push('evidenceWindow');
-  const blocked=reason=>({t,reason,issues,paths:0,route:null});
+  const blocked=reason=>({t,reason,issues,paths:0,route:null,backup:null});
   if(issues.length)return blocked('policy');
   if(!own(p,'mask')||!own(p,'margin')||![25,35,45].includes(p.mask)||![0,1,2].includes(p.margin))return blocked('configuration');
   const active=Object.keys(hubs).filter(h=>own(p,'online')&&own(p.online,h)&&p.online[h]===true);
@@ -76,7 +76,8 @@ function evaluate(t,p,previous,span=1){
   paths.sort((x,y)=>x.rtt-y.rtt);
   const old=paths.find(x=>x.id===previous?.id&&x.hub===previous.hub);
   const route=old&&old.rtt<=paths[0].rtt+p.margin?old:paths[0];
-  return {t,issues,reason:'connected',paths:paths.length,route};
+  const backup=paths.find(x=>x.id!==route.id&&x.hub!==route.hub)??null;
+  return {t,issues,reason:'connected',paths:paths.length,route,backup};
 }
 function run(p,count=720,change=()=>{}){
   if(!Number.isInteger(count)||count<1||count>8640)throw RangeError('Invalid duration');
@@ -101,6 +102,6 @@ function run(p,count=720,change=()=>{}){
     prev=r;
   }
   delays.sort((a,b)=>a-b);
-  return {rows,outages,longestGap,switches,availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
+  return {rows,outages,longestGap,switches,backupSeconds:rows.filter(r=>r.backup).length*10,availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
 }
 if(typeof module!=='undefined')module.exports={fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit};
