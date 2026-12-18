@@ -23,3 +23,7 @@ The 100 m sum is a conservative simulation choice for the specified binding accu
 2. Trace real traffic through approved gateways and interconnects. Validate link budgets, equipment certification, RF safety, weather and power resilience with an authorised partner before any radiating trial.
 3. Review telecom cybersecurity, applicable CERT-In and data protection duties, purpose-specific retention and deletion, user notices and incident response. Separate protected identity records from aggregate monitoring. Require scoped, audited access and independent oversight consistent with applicable legal directions.
 4. Conduct external security review and regulator acceptance testing. Preserve evidence of each applicable approval. This repository contains only simulation data and cannot replace any of those steps.
+
+## Evidence boundary
+
+The simulation checks city binding, explicit fields and the full sample window. No grant signature, site survey, device identity or trusted time source is verified. Synthetic expiry times and city names are test fixtures. A new dashboard scenario can recreate its own assertions. No decision from this tool is suitable for a live terminal.

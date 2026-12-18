@@ -26,26 +26,39 @@ const requirements={
   clear:'Outside restricted area',
   premises:'Original or approved premises'
 };
+for(const table of [sites,hubs,requirements]){
+  for(const value of Object.values(table))if(Array.isArray(value))Object.freeze(value);
+  Object.freeze(table);
+}
 function fixture(site='Pune'){
-  return {site,offset:0,error:10,mask:25,margin:1,
+  return {site,boundSite:site,issuedAt:0,expiresAt:86400,offset:0,error:10,mask:25,margin:1,
     ...Object.fromEntries(Object.keys(requirements).map(k=>[k,true])),
     online:Object.fromEntries(Object.keys(hubs).map(k=>[k,true]))};
 }
-function policy(p){
-  const issues=Object.keys(requirements).filter(k=>p?.[k]!==true);
-  if(typeof p?.site!=='string'||!Object.hasOwn(sites,p.site))issues.push('unknownSite');
-  if(![p?.offset,p?.error].every(x=>Number.isFinite(x)&&x>=0)||p.offset+p.error>100)
-    issues.push('position');
+function own(record,key){
+  return record && typeof record==='object' && !Array.isArray(record)
+    && Object.hasOwn(record,key);
+}
+function policy(p,t=0){
+  const issues=Object.keys(requirements).filter(k=>!own(p,k)||p[k]!==true);
+  if(!own(p,'site')||typeof p.site!=='string'||!Object.hasOwn(sites,p.site))issues.push('unknownSite');
+  if(!own(p,'boundSite')||p.boundSite!==p.site)issues.push('binding');
+  if(!['issuedAt','expiresAt'].every(k=>own(p,k)&&Number.isSafeInteger(p[k])&&p[k]>=0)
+    ||!Number.isSafeInteger(t)||t<p.issuedAt||t>=p.expiresAt)issues.push('evidenceWindow');
+  if(!['offset','error'].every(k=>own(p,k)&&Number.isFinite(p[k])&&p[k]>=0)
+    ||p.offset+p.error>100)issues.push('position');
   return issues;
 }
 const coords=Object.fromEntries(Object.entries({...sites,...hubs}).map(([k,v])=>[k,ground(v)]));
-function evaluate(t,p,previous){
+function evaluate(t,p,previous,span=1){
   if(!Number.isSafeInteger(t)||t<0)throw RangeError('Invalid time');
-  const issues=policy(p);
+  if(!Number.isSafeInteger(span)||span<1||!Number.isSafeInteger(t+span))throw RangeError('Invalid interval');
+  const issues=policy(p,t);
+  if(!issues.includes('evidenceWindow')&&p.expiresAt<t+span)issues.push('evidenceWindow');
   const blocked=reason=>({t,reason,issues,paths:0,route:null});
   if(issues.length)return blocked('policy');
-  if(![25,35,45].includes(p.mask)||![0,1,2].includes(p.margin))return blocked('configuration');
-  const active=Object.keys(hubs).filter(h=>p.online?.[h]===true);
+  if(!own(p,'mask')||!own(p,'margin')||![25,35,45].includes(p.mask)||![0,1,2].includes(p.margin))return blocked('configuration');
+  const active=Object.keys(hubs).filter(h=>own(p,'online')&&own(p.online,h)&&p.online[h]===true);
   if(!active.length)return blocked('gateway');
   const paths=[];
   let visible=false;
@@ -68,16 +81,19 @@ function evaluate(t,p,previous){
 function run(p,count=720,change=()=>{}){
   if(!Number.isInteger(count)||count<1||count>8640)throw RangeError('Invalid duration');
   const rows=[],delays=[],outages=[];
-  let switches=0,prev=null;
+  let switches=0,prev=null,gap=0,longestGap=0;
   for(let i=0;i<count;i++){
     const input=structuredClone(p);
     change(input,i*10);
-    const row=evaluate(i*10,input,prev),r=row.route;
+    const row=evaluate(i*10,input,prev,10),r=row.route;
     rows.push(row);
     if(r){
+      gap=0;
       delays.push(r.rtt);
       if(prev&&(prev.hub!==r.hub||prev.id!==r.id))switches++;
     }else{
+      gap+=10;
+      longestGap=Math.max(gap,longestGap);
       const last=outages.at(-1);
       if(last?.reason===row.reason&&last.end===row.t)last.end+=10;
       else outages.push({start:row.t,end:row.t+10,reason:row.reason});
@@ -85,6 +101,6 @@ function run(p,count=720,change=()=>{}){
     prev=r;
   }
   delays.sort((a,b)=>a-b);
-  return {rows,outages,switches,availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
+  return {rows,outages,longestGap,switches,availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
 }
 if(typeof module!=='undefined')module.exports={fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit};

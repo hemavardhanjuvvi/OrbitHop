@@ -55,3 +55,70 @@ test('no observations yield no delay estimate or location labels',()=>{
 test('benchmark reproduces the published data',()=>{
   assert.equal(benchmark(),require('fs').readFileSync(__dirname+'/results.csv','utf8').trim().replaceAll('\r',''));
 });
+test('fixed site change requires a matching binding',()=>{
+  const p=fixture();p.site='Jaipur';
+  assert.deepEqual(evaluate(0,p).issues,['binding']);
+  assert.equal(evaluate(0,fixture('Jaipur')).reason,'connected');
+});
+test('inherited eligibility and gateway fields do not grant access',()=>{
+  assert.equal(evaluate(0,Object.create(fixture())).reason,'policy');
+  const p=fixture();p.online=Object.create(p.online);
+  assert.equal(evaluate(0,p).reason,'gateway');
+  assert.equal(evaluate(0,null).reason,'policy');
+  assert(Object.isFrozen(sites.Pune));
+});
+test('evidence is valid only in the half-open time interval',()=>{
+  const p=fixture();p.issuedAt=10;p.expiresAt=20;
+  assert.deepEqual(run(p,3).rows.map(r=>r.reason),['policy','connected','policy']);
+  for(const v of [null,undefined,NaN,Infinity,'20',-5,11.5]){
+    p.expiresAt=v;
+    assert(policy(p,10).includes('evidenceWindow'));
+  }
+});
+test('changing the reason does not split a continuous interruption',()=>{
+  const result=run(fixture(),8,(p,t)=>{
+    if(t>=10&&t<40)p.online={};
+    if(t>=40&&t<70)p.registered=false;
+  });
+  assert.equal(result.outages.length,2);
+  assert.equal(result.longestGap,60);
+  assert.equal(result.availability,.25);
+});
+test('day-long policy trace never returns a route during a denial',()=>{
+  const p=fixture();p.expiresAt=100;
+  const trace=run(p,8640);
+  assert(trace.rows.slice(10).every(r=>!r.route&&r.issues.includes('evidenceWindow')));
+  assert.equal(trace.longestGap,86300);
+});
+test('never credits a full sample past evidence expiry',()=>{
+  const p=fixture();p.expiresAt=19;
+  assert.equal(run(p,2).availability,.5);
+  assert.equal(evaluate(18,p).reason,'connected');
+  assert.equal(evaluate(19,p).reason,'policy');
+  assert.throws(()=>evaluate(0,p,null,0));
+});
+test('dashboard draws the selected scenario and handles denied evidence',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');
+  const read=file=>fs.readFileSync(__dirname+'/'+file,'utf8');
+  const nodes={},aside={};
+  function element(){
+    return {style:{},add(){},append(...children){
+      for(const e of children)if(e.id)nodes[e.id]=e;
+    },getContext(){return {fillRect(){},clearRect(){}}}};
+  }
+  for(const [,id] of read('index.html').matchAll(/ id="([^"]+)"/g))nodes[id]=element();
+  for(const [id,value] of Object.entries({time:0,mask:25,margin:1,site:'Pune',validity:86400}))nodes[id].value=value;
+  nodes.offset.valueAsNumber=0;
+  const ctx=vm.createContext({structuredClone,clearInterval,Option:class {},document:{
+    getElementById:id=>nodes[id],createElement:element,querySelector:()=>aside}});
+  for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))
+    vm.runInContext(read(file),ctx,{filename:file});
+  assert.equal(nodes.hub.textContent,'Mumbai');
+  nodes.Mumbai.checked=false;aside.oninput();
+  assert.equal(nodes.hub.textContent,'Hyderabad');
+  nodes.validity.value=3600;nodes.time.value=360;aside.oninput();
+  assert.equal(nodes.path.style.opacity,0);
+  assert.match(nodes.event.textContent,/validity/);
+  nodes.time.value=359;nodes.time.oninput();
+  assert.doesNotMatch(nodes.event.textContent,/validity/);
+});

@@ -5,18 +5,20 @@ const cases={
   sticky:()=>{},
   obstructed:p=>p.mask=35,
   gateway_loss:(p,t)=>{if(t>=1200&&t<1800)p.online.Mumbai=false},
+  expired:p=>p.expiresAt=3600,
   restricted:(p,t)=>{if(t>=1200&&t<1800)p.clear=false}
 };
 function benchmark(){
   const rows=['site,scenario,connected_seconds,route_changes,p95_propagation_ms,longest_gap_seconds'];
   for(const site of Object.keys(sites))for(const [scenario,change] of Object.entries(cases)){
     const r=run(fixture(site),720,change);
-    rows.push([site,scenario,Math.round(r.availability*7200),r.switches,r.p95?.toFixed(3),Math.max(0,...r.outages.map(o=>o.end-o.start))].join(','));
+    rows.push([site,scenario,Math.round(r.availability*7200),r.switches,r.p95?.toFixed(3),r.longestGap].join(','));
   }
   return rows.join('\n');
 }
 function metrics(r){
   return ['# TYPE vyom_connected_ratio gauge','vyom_connected_ratio '+r.availability,
+    '# TYPE vyom_longest_gap_seconds gauge','vyom_longest_gap_seconds '+r.longestGap,
     '# TYPE vyom_route_changes gauge','vyom_route_changes '+r.switches,
     '# TYPE vyom_p95_propagation_seconds gauge','vyom_p95_propagation_seconds '+(r.p95===null?'NaN':r.p95/1000)].join('\n');
 }

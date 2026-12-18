@@ -2,7 +2,7 @@
 
 Explore how a fixed satellite terminal changes routes as spacecraft move, gateways fail or service eligibility changes. Vyom uses a synthetic constellation and no external services. It cannot provide internet access, operate a radio or establish regulatory compliance.
 
-[Indian controls and deployment gaps](INDIA.md) · [20 benchmark runs](results.csv) · [License](LICENSE)
+[Indian controls and deployment gaps](INDIA.md) · [24 benchmark runs](results.csv) · [License](LICENSE)
 
 ## Try it
 
@@ -12,6 +12,10 @@ Extract the project and open **index.html** in a modern browser. Pick a city and
 2. Reset and compare 0 and 1 ms route tolerance. A higher tolerance retains a still-valid path when its extra propagation time is within budget.
 3. Select Kochi and raise the terminal elevation mask to 35 degrees. Inspect the orange gaps and download the CSV.
 4. Set the binding offset to 91 m. With 10 m uncertainty, the simulated policy blocks service. Clear the registration checkbox to see both causes.
+
+5. Reset, choose **Expires after 1 hour** and scrub through second 3600. The model disconnects even if the previous spacecraft remains visible. The CSV includes the blocking reasons.
+
+Changing cities in the dashboard selects another synthetic terminal with its own binding. Programmatic changes to a terminal's site without a matching boundSite fail. Grant fields and gateway availability must be explicit own properties. The default evidence interval is [0, 86400) in simulated seconds. The expired case ends it at 3600. The model rejects any ten-second sample that would straddle expiration. The longest continuous interruption spans consecutive causes even though the timeline lists them separately.
 
 ## Reproduce with Node.js 22
 
