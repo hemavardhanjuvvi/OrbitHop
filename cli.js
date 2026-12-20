@@ -1,5 +1,5 @@
 'use strict';
-const {fixture,run,sites}=require('./model');
+const {fixture,run,sites,constellations}=require('./model');
 const cases={
   fastest:p=>p.margin=0,
   sticky:()=>{},
@@ -16,6 +16,17 @@ function benchmark(){
   }
   return rows.join('\n');
 }
+// Mumbai and Hyderabad fail from minute 20 to 50, leaving only Kolkata.
+const modes={bent_pipe:p=>{},isl:p=>{p.isl=true},starlink15:p=>{p.scheduler='starlink15'}};
+function shells(){
+  const rows=['site,constellation,mode,connected_seconds,route_changes,forced_changes,p95_propagation_ms,longest_gap_seconds'];
+  for(const site of Object.keys(sites))for(const shell of Object.keys(constellations))for(const [mode,set] of Object.entries(modes)){
+    const p=fixture(site);p.constellation=shell;set(p);
+    const r=run(p,720,(q,t)=>{if(t>=1200&&t<3000)q.online.Mumbai=q.online.Hyderabad=false});
+    rows.push([site,shell,mode,Math.round(r.availability*7200),r.switches,r.forcedSwitches,r.p95?.toFixed(3),r.longestGap].join(','));
+  }
+  return rows.join('\n');
+}
 function metrics(r){
   return ['# TYPE vyom_connected_ratio gauge','vyom_connected_ratio '+r.availability,
     '# TYPE vyom_longest_gap_seconds gauge','vyom_longest_gap_seconds '+r.longestGap,
@@ -24,6 +35,7 @@ function metrics(r){
 }
 if(require.main===module){
   if(process.argv[2]==='metrics')console.log(metrics(run(fixture())));
+  else if(process.argv[2]==='constellations')console.log(shells());
   else console.log(benchmark());
 }
-module.exports={benchmark,metrics};
+module.exports={benchmark,metrics,shells};

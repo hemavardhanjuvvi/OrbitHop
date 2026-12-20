@@ -16,7 +16,7 @@ function exportTrace(report){
     if(row.route!==null)throw Error('Inconsistent route');
     if(row.reason==='policy')return 'P';
     if(row.reason==='gateway')return 'G';
-    if(['sky_mask','no_common_view'].includes(row.reason))return 'S';
+    if(['sky_mask','no_common_view','obstructed'].includes(row.reason))return 'S';
     throw Error('Invalid scenario configuration');
   }).join('');
   return JSON.stringify({format:'vyom-link-v1',seconds:10,states});
