@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 const el=id=>document.getElementById(id);
 const put=(id,value)=>el(id).textContent=value;
@@ -5,7 +7,8 @@ for(const site of Object.keys(sites))el('site').add(new Option(site));
 for(const [key,shell] of Object.entries(constellations))el('shell').add(new Option(shell.name,key));
 const blocked={none:[],east:[{from:45,to:135,el:60}],north:[{from:315,to:45,el:40}],balcony:[{from:270,to:180,el:90}]};
 const prefix={synthetic:'VY',starlink:'SL',kuiper:'KU'};
-const name=id=>prefix[el('shell').value]+' '+String(id).padStart(4,'0');
+const loaded={};
+const name=id=>loaded[el('shell').value]?loaded[el('shell').value].names[id]:prefix[el('shell').value]+' '+String(id).padStart(4,'0');
 function addCheck(parent,id,title){
   const label=document.createElement('label'),box=document.createElement('input');
   box.type='checkbox';box.checked=true;box.id=id;
@@ -30,12 +33,12 @@ function draw(){
   put('angle',r?r.el.toFixed(1)+'°':'—');
   put('status',row.reason.replaceAll('_',' ').toUpperCase());
   const labels={...requirements,evidenceWindow:'Evidence outside validity window',position:'Location bound exceeded or unknown',binding:'Terminal site mismatch',unknownSite:'Unknown site'};
-  put('event',r?'Gateway elevation '+r.down.toFixed(1)+'°':row.issues.length?'Blocked · '+row.issues.map(k=>labels[k]||k).join(' / '):'No eligible route');
+  put('event',r?'Gateway elevation '+r.down.toFixed(1)+'°'+(r.fade?' · rain fade '+r.fade.toFixed(1)+' dB':''):row.issues.length?'Blocked · '+row.issues.map(k=>labels[k]||k).join(' / '):({sky_mask:'No satellite above the elevation mask',obstructed:'Every visible satellite is behind an obstruction',rain:'Rain fade is above the margin on every visible satellite',no_common_view:'No satellite sees both the terminal and an online gateway',gateway:'All gateways offline',configuration:'Invalid configuration'})[row.reason]??'No eligible route');
   const ctx=el('plot').getContext('2d');
   ctx.clearRect(0,0,720,120);
   report.rows.forEach(({route,backup},i)=>{
     const h=route?route.rtt*4.8:120;
-    ctx.fillStyle=route?'#55cabb':'#ff9966';
+    ctx.fillStyle=route?'#55cabb':report.rows[i].reason==='rain'?'#7aa2ff':'#ff9966';
     ctx.fillRect(i,120-h,1,h);
     if(backup){ctx.fillStyle='#ffd07c';ctx.fillRect(i,0,1,6)}
   });
@@ -73,6 +76,12 @@ function compute(){
   p.mask=+el('mask').value;p.margin=+el('margin').value;
   p.constellation=el('shell').value;p.isl=el('routing').value==='isl';p.scheduler=el('scheduler').value;
   p.obstructions=blocked[el('obstruction').value].map(x=>({...x}));
+  const site=el('site').value,choice=el('storm').value,peak=choice==='site'?RAIN_SITES[site].r001:+choice;
+  p.fadeMargin=+el('fade').value;
+  p.storm=peak?{start:el('stormStart').valueAsNumber,duration:el('stormLength').valueAsNumber,peak}:null;
+  put('rainNote',site+' · ITU-R P.837 rate exceeded 0.01% of a year: '+RAIN_SITES[site].r001+' mm/h. Fade uses the P.618 slant-path model for each satellite elevation.');
+  const isl=el('routing');isl.disabled=Boolean(loaded[p.constellation]);if(isl.disabled)p.isl=false;
+  el('exportTle').disabled=!constellations[p.constellation];
   let windowChange;
   try{
     windowChange=outageWindow(el('start').valueAsNumber,el('duration').valueAsNumber);
@@ -89,6 +98,8 @@ function compute(){
   }
   put('validate','');
   for(const id of ['trace','download','play','time'])el(id).disabled=false;
+  const stormOk=!p.storm||(Number.isInteger(p.storm.start)&&p.storm.start>=0&&p.storm.start<=119&&Number.isInteger(p.storm.duration)&&p.storm.duration>=1&&p.storm.duration<=120);
+  if(!stormOk){put('validate','Storm start must be 0–119 and length 1–120 whole minutes.');for(const id of ['trace','download','play','time'])el(id).disabled=true;return}
   report=run(p,720,windowChange);
   put('stats',(100*report.availability).toFixed(2)+'% connected · '+(report.backupSeconds/60).toFixed(1)+' min with backup · '+report.switches+' route changes ('+report.forcedSwitches+' forced) · longest gap '+report.longestGap+' s · P95 '+(report.p95===null?'—':report.p95.toFixed(2)+' ms'));
   put('gaps',report.outages.length?'':'No gaps in this sample.');
@@ -118,14 +129,36 @@ el('reset').onclick=()=>{
   el('offset').value=el('time').value=0;
   el('start').value=el('duration').value=0;
   el('validity').selectedIndex=0;el('site').selectedIndex=0;
-  for(const id of ['shell','routing','scheduler','obstruction'])el(id).selectedIndex=0;el('mask').value=25;el('margin').value=1;
+  for(const id of ['shell','routing','scheduler','obstruction','storm'])el(id).selectedIndex=0;
+  el('fade').value=10;el('stormStart').value=30;el('stormLength').value=60;el('mask').value=25;el('margin').value=1;
   compute();
 };
 el('download').onclick=()=>{
-  const csv=['seconds,status,satellite,exit_satellite,isl_hops,azimuth_deg,elevation_deg,gateway,propagation_ms,paths,issues,backup_satellite,backup_gateway',...report.rows.map(({t,reason,route:r,paths,issues,backup})=>[t,reason,r?.id,r?.exit,r?.hops,r?.az.toFixed(1),r?.el.toFixed(1),r?.hub,r?.rtt.toFixed(3),paths,issues.join('|'),backup?.id,backup?.hub].join(','))];
+  const csv=['seconds,status,satellite,exit_satellite,isl_hops,azimuth_deg,elevation_deg,rain_fade_db,gateway,propagation_ms,paths,issues,backup_satellite,backup_gateway',...report.rows.map(({t,reason,route:r,paths,issues,backup})=>[t,reason,r?.id,r?.exit,r?.hops,r?.az.toFixed(1),r?.el.toFixed(1),r?.fade?.toFixed(2),r?.hub,r?.rtt.toFixed(3),paths,issues.join('|'),backup?.id,backup?.hub].join(','))];
   const link=document.createElement('a');
   link.download='vyom-history.csv';
   link.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('tleFile').onchange=async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  try{
+    if(file.size>2500000)throw Error('Element sets are limited to 2.5 MB.');
+    put('tleInfo','Reading '+file.size+' bytes…');
+    const info=loadTLE(await file.text());
+    loaded[info.key]=info;
+    el('shell').add(new Option('TLE · '+info.count+' satellites',info.key));
+    el('shell').value=info.key;
+    put('tleInfo',info.count+' satellites, SGP4 from '+new Date(info.start).toISOString().slice(0,16).replace('T',' ')+' UTC. Laser links need a Walker shell.');
+    compute();
+  }catch(e){put('tleInfo',e.message)}
+  event.target.value='';
+};
+el('exportTle').onclick=()=>{
+  const key=el('shell').value,link=document.createElement('a');
+  link.download='vyom-'+key+'.tle';
+  link.href=URL.createObjectURL(new Blob([walkerTLE(constellations[key],Date.UTC(2026,0,1,0,30))],{type:'text/plain'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 el('trace').onclick=()=>{

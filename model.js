@@ -1,4 +1,8 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 "use strict";
+const Rain=typeof module==='undefined'?{rainAttenuation,stormRate}:require('./rain');
+const Orbits=typeof module==='undefined'?{createSet}:require('./tle');
 const R=6371, rad=Math.PI/180, MU=398600, EARTH_DAY=86164, LIGHT=299.792458;
 const sites={Pune:[18.52,73.86],Jaipur:[26.91,75.79],Kochi:[9.93,76.27],Guwahati:[26.14,91.74]};
 const hubs={Mumbai:[19.08,72.88],Hyderabad:[17.39,78.49],Kolkata:[22.57,88.36]};
@@ -10,6 +14,13 @@ const constellations={
   kuiper:{name:'Kuiper 630 km · 34 × 34',planes:34,perPlane:34,altitude:630,inclination:51.9,phasing:1}
 };
 function radius(shell){return R+shell.altitude}
+// Element sets loaded at run time. Keys are kept out of the frozen catalogue above.
+const tleSets=new Map();
+function loadTLE(text){
+  const set=Orbits.createSet(text),key='tle-'+(tleSets.size+1);
+  tleSets.set(key,set);
+  return {key,count:set.count,start:set.start,names:set.names};
+}
 function orbit(id,t,shell=constellations.synthetic){
   const {planes,perPlane,inclination,phasing}=shell,a=radius(shell);
   const plane=Math.floor(id/perPlane),u=2*Math.PI*(id%perPlane+plane*phasing/planes)/perPlane+t*Math.sqrt(MU/a**3);
@@ -54,7 +65,7 @@ for(const table of [sites,hubs,requirements,constellations]){
 }
 function fixture(site='Pune'){
   return {site,boundSite:site,issuedAt:0,expiresAt:86400,offset:0,error:10,mask:25,margin:1,
-    constellation:'synthetic',isl:false,scheduler:'continuous',obstructions:[],
+    constellation:'synthetic',isl:false,scheduler:'continuous',obstructions:[],storm:null,fadeMargin:10,
     ...Object.fromEntries(Object.keys(requirements).map(k=>[k,true])),
     online:Object.fromEntries(Object.keys(hubs).map(k=>[k,true]))};
 }
@@ -79,10 +90,16 @@ function validSector(s){
 }
 function configured(p){
   return own(p,'mask')&&own(p,'margin')&&[25,35,45].includes(p.mask)&&[0,1,2].includes(p.margin)
-    &&own(p,'constellation')&&Object.hasOwn(constellations,p.constellation)
-    &&own(p,'isl')&&typeof p.isl==='boolean'
+    &&own(p,'constellation')&&(Object.hasOwn(constellations,p.constellation)||tleSets.has(p.constellation))
+    &&own(p,'isl')&&typeof p.isl==='boolean'&&!(p.isl&&tleSets.has(p.constellation))
+    &&own(p,'fadeMargin')&&[3,6,10,15].includes(p.fadeMargin)&&own(p,'storm')&&validStorm(p.storm)
     &&own(p,'scheduler')&&['continuous','starlink15'].includes(p.scheduler)
     &&own(p,'obstructions')&&Array.isArray(p.obstructions)&&p.obstructions.length<=8&&p.obstructions.every(validSector);
+}
+function validStorm(s){
+  return s===null||(s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).length===3
+    &&Number.isInteger(s.start)&&s.start>=0&&s.start<=1440&&Number.isInteger(s.duration)&&s.duration>=1&&s.duration<=240
+    &&Number.isFinite(s.peak)&&s.peak>0&&s.peak<=250);
 }
 function blockedBy(sectors,az,el){
   return sectors.some(({from,to,el:top})=>el<top&&(from<to?az>=from&&az<to:az>=from||az<to));
@@ -143,22 +160,29 @@ function evaluate(t,p,previous,span=1){
   if(!configured(p))return blocked('configuration');
   const active=Object.keys(hubs).filter(h=>own(p,'online')&&own(p.online,h)&&p.online[h]===true);
   if(!active.length)return blocked('gateway');
-  const shell=constellations[p.constellation],a=radius(shell),count=shell.planes*shell.perPlane;
-  const terminal=coords[p.site],upMin=minDot(p.mask,a),downMin=minDot(25,a);
-  const positions=new Array(count);
-  const ingress=[];
-  let visible=false,clearSky=false;
-  for(let id=0;id<count;id++){
-    const s=positions[id]=orbit(id,t,shell);
-    if(terminal[0]*s[0]+terminal[1]*s[1]+terminal[2]*s[2]<upMin)continue;
-    const up=leg(terminal,s,a);
-    if(up.el<p.mask)continue;
+  const terminal=coords[p.site],rate=Rain.stormRate(p.storm,t),ingress=[];
+  let visible=false,clearSky=false,dry=false,count=0,positions=null,shell=null,a=0;
+  const consider=(id,u,radiusKm)=>{
+    if(terminal[0]*u[0]+terminal[1]*u[1]+terminal[2]*u[2]<minDot(p.mask,radiusKm))return;
+    const up=leg(terminal,u,radiusKm);
+    if(up.el<p.mask)return;
     visible=true;
-    const az=azimuth(sites[p.site],s,a);
-    if(blockedBy(p.obstructions,az,up.el))continue;
+    const az=azimuth(sites[p.site],u,radiusKm);
+    if(blockedBy(p.obstructions,az,up.el))return;
     clearSky=true;
-    ingress.push({id,el:up.el,az,km:up.km});
+    const fade=rate?Rain.rainAttenuation(p.site,up.el,rate):0;
+    if(fade>p.fadeMargin)return;
+    dry=true;
+    ingress.push({id,el:up.el,az,km:up.km,fade,u,a:radiusKm});
+  };
+  if(tleSets.has(p.constellation)){
+    const {ids,units,radii}=tleSets.get(p.constellation).at(t);
+    for(let k=0;k<ids.length;k++)consider(ids[k],units[k],radii[k]);
+  }else{
+    shell=constellations[p.constellation];a=radius(shell);count=shell.planes*shell.perPlane;positions=new Array(count);
+    for(let id=0;id<count;id++)consider(id,positions[id]=orbit(id,t,shell),a);
   }
+  const downMin=p.isl?minDot(25,a):1;
   const paths=[];
   if(p.isl){
     const links=grid(p.constellation);
@@ -174,15 +198,15 @@ function evaluate(t,p,previous,span=1){
       const {dist,exit,hops}=islDistances(positions,links,a,sources,ingress.map(u=>u.id));
       for(const u of ingress)if(dist[u.id]<Infinity){
         const down=leg(coords[hub],positions[exit[u.id]],a);
-        paths.push({id:u.id,exit:exit[u.id],hops:hops[u.id],hub,el:u.el,az:u.az,down:down.el,rtt:2*(u.km+dist[u.id])/LIGHT});
+        paths.push({id:u.id,exit:exit[u.id],hops:hops[u.id],hub,el:u.el,az:u.az,fade:u.fade,down:down.el,rtt:2*(u.km+dist[u.id])/LIGHT});
       }
     }
   }else for(const u of ingress)for(const hub of active){
-    const down=leg(coords[hub],positions[u.id],a);
+    const down=leg(coords[hub],u.u,u.a);
     if(down.el<25)continue;
-    paths.push({id:u.id,exit:u.id,hops:0,hub,el:u.el,az:u.az,down:down.el,rtt:2*(u.km+down.km)/LIGHT});
+    paths.push({id:u.id,exit:u.id,hops:0,hub,el:u.el,az:u.az,fade:u.fade,down:down.el,rtt:2*(u.km+down.km)/LIGHT});
   }
-  if(!paths.length)return blocked(!visible?'sky_mask':!clearSky?'obstructed':'no_common_view');
+  if(!paths.length)return blocked(!visible?'sky_mask':!clearSky?'obstructed':!dry?'rain':'no_common_view');
   paths.sort((x,y)=>x.rtt-y.rtt);
   const old=paths.find(x=>x.id===previous?.id&&x.hub===previous.hub);
   const epoch=p.scheduler!=='starlink15'||crossesEpoch(t,span);
@@ -217,4 +241,4 @@ function run(p,count=720,change=()=>{}){
   return {rows,outages,longestGap,switches,forcedSwitches:forced,backupSeconds:rows.filter(r=>r.backup).length*10,
     availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
 }
-if(typeof module!=='undefined')module.exports={fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit,azimuth,constellations,grid};
+if(typeof module!=='undefined')module.exports={fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit,azimuth,constellations,grid,loadTLE,tleSets};

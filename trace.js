@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 // One shared backhaul. The interchange contains no site or device identifiers.
 function outageWindow(start,duration){
@@ -17,8 +19,10 @@ function exportTrace(report){
     if(row.reason==='policy')return 'P';
     if(row.reason==='gateway')return 'G';
     if(['sky_mask','no_common_view','obstructed'].includes(row.reason))return 'S';
+    if(row.reason==='rain')return 'R';
     throw Error('Invalid scenario configuration');
   }).join('');
-  return JSON.stringify({format:'vyom-link-v1',seconds:10,states});
+  // v1 readers predate rain fade, so v2 is used only when a sample is lost to rain.
+  return JSON.stringify({format:states.includes('R')?'vyom-link-v2':'vyom-link-v1',seconds:10,states});
 }
 if(typeof module!=='undefined')module.exports={outageWindow,exportTrace};

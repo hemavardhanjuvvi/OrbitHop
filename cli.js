@@ -1,5 +1,9 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
-const {fixture,run,sites,constellations}=require('./model');
+const {fixture,run,sites,constellations,loadTLE}=require('./model');
+const {RAIN_SITES}=require('./rain');
+const {walkerTLE}=require('./tle');
 const cases={
   fastest:p=>p.margin=0,
   sticky:()=>{},
@@ -27,6 +31,18 @@ function shells(){
   }
   return rows.join('\n');
 }
+// A storm peaking at each site's ITU-R P.837 rate exceeded 0.01% of the year, minutes 30 to 90.
+function monsoon(){
+  const rows=['site,peak_mm_per_h,fade_margin_db,connected_seconds,rain_outage_seconds,longest_gap_seconds,p95_propagation_ms'];
+  for(const site of Object.keys(sites))for(const margin of [6,10,15]){
+    const p=fixture(site);p.constellation='starlink';p.fadeMargin=margin;
+    p.storm={start:30,duration:60,peak:RAIN_SITES[site].r001};
+    const r=run(p);
+    const rain=r.outages.filter(o=>o.reason==='rain').reduce((s,o)=>s+o.end-o.start,0);
+    rows.push([site,RAIN_SITES[site].r001,margin,Math.round(r.availability*7200),rain,r.longestGap,r.p95?.toFixed(3)].join(','));
+  }
+  return rows.join('\n');
+}
 function metrics(r){
   return ['# TYPE vyom_connected_ratio gauge','vyom_connected_ratio '+r.availability,
     '# TYPE vyom_longest_gap_seconds gauge','vyom_longest_gap_seconds '+r.longestGap,
@@ -36,6 +52,17 @@ function metrics(r){
 if(require.main===module){
   if(process.argv[2]==='metrics')console.log(metrics(run(fixture())));
   else if(process.argv[2]==='constellations')console.log(shells());
+  else if(process.argv[2]==='monsoon')console.log(monsoon());
+  else if(process.argv[2]==='export-tle'){
+    const shell=constellations[process.argv[3]];
+    if(!shell)throw Error('Usage: node cli.js export-tle synthetic|starlink|kuiper [ISO start]');
+    console.log(walkerTLE(shell,Date.parse(process.argv[4]??'2026-01-01T00:30:00Z')));
+  }else if(process.argv[2]==='tle'){
+    const fs=require('node:fs'),file=process.argv[3],site=process.argv[4]??'Pune';
+    if(!file||!fs.statSync(file).isFile()||!sites[site])throw Error('Usage: node cli.js tle FILE [Pune|Jaipur|Kochi|Guwahati]');
+    const info=loadTLE(fs.readFileSync(file,'utf8')),p=fixture(site);p.constellation=info.key;
+    console.log('# '+info.count+' satellites from '+new Date(info.start).toISOString()+'\n'+metrics(run(p)));
+  }
   else console.log(benchmark());
 }
-module.exports={benchmark,metrics,shells};
+module.exports={benchmark,metrics,shells,monsoon};

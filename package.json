@@ -1,0 +1,18 @@
+{
+  "name": "vyom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Indian LEO broadband lab: filed Starlink and Kuiper shells or SGP4 element sets, +Grid laser links, Starlink 15-second scheduling, ITU-R monsoon rain fade and regulatory gates.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Hemavardhan Juvvi (https://github.com/hemu171)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hemu171/Vyom.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test.js"
+  }
+}

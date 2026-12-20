@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture,policy,requirements,run,evaluate,leg,orbit,sites}=require('./model');
@@ -108,7 +110,8 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
     },getContext(){return new Proxy({},{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>(o[k]=v,true)})}};
   }
   for(const [,id] of read('index.html').matchAll(/ id="([^"]+)"/g))nodes[id]=element();
-  for(const [id,value] of Object.entries({time:0,mask:25,margin:1,site:'Pune',validity:86400,shell:'synthetic',routing:'bent',scheduler:'continuous',obstruction:'none'}))nodes[id].value=value;
+  for(const [id,value] of Object.entries({time:0,mask:25,margin:1,site:'Pune',validity:86400,shell:'synthetic',routing:'bent',scheduler:'continuous',obstruction:'none',storm:'0',fade:10}))nodes[id].value=value;
+  nodes.stormStart.valueAsNumber=30;nodes.stormLength.valueAsNumber=60;
   nodes.start.valueAsNumber=nodes.duration.valueAsNumber=nodes.offset.valueAsNumber=0;
   const ctx=vm.createContext({structuredClone,clearInterval,Option:class {},document:{
     getElementById:id=>nodes[id],createElement:element,querySelector:()=>aside}});
@@ -127,6 +130,9 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   assert(!nodes.path.classList.has('down'));
   nodes.validity.value=86400;nodes.shell.value='kuiper';nodes.routing.value='isl';nodes.obstruction.value='east';aside.oninput();
   assert.match(nodes.sat.textContent,/^KU \d{4}/);assert.match(nodes.stats.textContent,/forced/);
+  nodes.shell.value='starlink';nodes.routing.value='bent';nodes.obstruction.value='none';nodes.site.value='Kochi';nodes.storm.value='150';nodes.fade.value=6;aside.oninput();
+  assert.match(nodes.gaps.textContent+nodes.stats.textContent,/./);assert.match(nodes.rainNote.textContent,/106.62/);
+  const before=nodes.stats.textContent;nodes.storm.value='0';aside.oninput();assert.notEqual(nodes.stats.textContent,before);
 });
 const {exportTrace,outageWindow}=require('./trace');
 test('trace preserves outage boundaries and excludes identifying metadata',()=>{
@@ -222,4 +228,81 @@ test('unknown shells, routing flags and malformed sectors are configuration erro
 });
 test('constellation benchmark reproduces the published data',()=>{
   assert.equal(shells(),require('fs').readFileSync(__dirname+'/constellations.csv','utf8').trim().replaceAll('\r',''));
+});
+const {rainAttenuation,stormRate,coefficients}=require('./rain');
+const {parseTLE,walkerTLE,checksum}=require('./tle');
+const {loadTLE,tleSets}=require('./model');
+const {monsoon}=require('./cli');
+test('rain fade port matches ITU-Rpy for 360 site, frequency, elevation and rate cases',()=>{
+  const ref=require('./itu-reference.json');
+  assert.equal(ref.rows.length,360);
+  for(const [site,f,el,rate,a] of ref.rows)assert(Math.abs(rainAttenuation(site,el,rate,f)-a)<=1e-4*Math.max(a,1e-3),site+' '+f+' '+el+' '+rate);
+  const {k,alpha}=coefficients(12,45);assert(k>0.02&&k<0.03&&alpha>1.1&&alpha<1.25);
+  assert.throws(()=>rainAttenuation('Delhi',40,10));assert.throws(()=>rainAttenuation('Pune',2,10));
+});
+test('storm profile is a raised cosine inside its window only',()=>{
+  const s={start:10,duration:20,peak:80};
+  assert.equal(stormRate(s,599),0);assert.equal(stormRate(s,1801),0);assert.equal(stormRate(null,900),0);
+  assert(Math.abs(stormRate(s,1200)-80)<1e-9);assert(Math.abs(stormRate(s,900)-40)<1e-9);
+});
+test('rain removes only paths whose fade exceeds the margin and exports a v2 trace',()=>{
+  const p=fixture('Kochi');p.constellation='starlink';p.fadeMargin=10;p.storm={start:30,duration:60,peak:106.62};
+  const r=run(p);
+  let rain=0;
+  for(const row of r.rows){
+    if(row.route){assert(row.route.fade<=10);if(row.t<1800||row.t>=5400)assert.equal(row.route.fade,0)}
+    if(row.reason==='rain'){rain++;assert(row.t>1800&&row.t<5400)}
+  }
+  assert(rain>100);
+  const trace=JSON.parse(exportTrace(r));
+  assert.equal(trace.format,'vyom-link-v2');assert.equal(trace.states.split('R').length-1,rain);
+  assert.equal(JSON.parse(exportTrace(run(fixture(),720))).format,'vyom-link-v1');
+});
+test('storm and fade margin inputs are validated',()=>{
+  for(const change of [p=>p.fadeMargin=7,p=>p.storm={start:0,duration:0,peak:10},p=>p.storm={start:0,duration:10,peak:-1},
+    p=>p.storm={start:0,duration:10,peak:10,extra:1},p=>p.storm=[]]){
+    const p=fixture();change(p);assert.equal(evaluate(0,p).reason,'configuration');
+  }
+});
+test('element sets reject bad checksums and mismatched catalogue numbers',()=>{
+  const text=walkerTLE(constellations.synthetic,Date.UTC(2026,0,1,0,30)),lines=text.split('\n');
+  assert.equal(parseTLE(text).sats.length,720);
+  assert.equal(parseTLE(lines.filter((_,i)=>i%3).join('\n')).sats[0].name,'NORAD 90000');
+  const bad=[...lines];bad[1]=bad[1].slice(0,68)+((+bad[1][68]+1)%10);
+  assert.throws(()=>parseTLE(bad.join('\n')),/Checksum/);
+  const swap=[...lines];swap[2]=lines[5];
+  assert.throws(()=>parseTLE(swap.join('\n')),/Catalogue/);
+  assert.throws(()=>parseTLE('hello'),/two-line/);
+  assert.equal(checksum('1 25544U 98067A   08264.51782528 -.00002182  00000-0 -11606-4 0  292'),7);
+});
+test('SGP4 on exported element sets reproduces the analytic shell',()=>{
+  const start=Date.UTC(2026,0,1,0,30),info=loadTLE(walkerTLE(constellations.starlink,start));
+  assert.equal(info.count,1584);assert.equal(info.start,start);
+  const set=tleSets.get(info.key);
+  for(const t of [0,3600,7190]){
+    const {ids,units,radii}=set.at(t);
+    assert(ids.length>50);
+    ids.forEach((id,k)=>{
+      const w=orbit(id,t,constellations.starlink),u=units[k];
+      assert(Math.acos(Math.min(1,w[0]*u[0]+w[1]*u[1]+w[2]*u[2]))<0.5*Math.PI/180);
+      assert(Math.abs(radii[k]-6921)<10);
+    });
+  }
+  const p=fixture();p.constellation=info.key;
+  const a=run(p),q=fixture();q.constellation='starlink';const b=run(q);
+  assert.equal(a.availability,1);assert(Math.abs(a.p95-b.p95)<0.2);
+  p.isl=true;assert.equal(evaluate(0,p).reason,'configuration');
+});
+test('monsoon benchmark reproduces the published data',()=>{
+  assert.equal(monsoon(),require('fs').readFileSync(__dirname+'/monsoon.csv','utf8').trim().replaceAll('\r',''));
+});
+test('every source file carries the licence header and the licence is PolyForm Noncommercial',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.name.startsWith('.')||['vendor','node_modules','licenses'].includes(e.name)?[]:
+    e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
+  const files=walk(__dirname).filter(f=>/\.(js|py|html)$/.test(f));
+  assert(files.length>5);
+  for(const f of files)assert.match(fs.readFileSync(f,'utf8').slice(0,400),/SPDX-License-Identifier: PolyForm-Noncommercial-1\.0\.0[\s\S]*Required Notice: Copyright 2026 Hemavardhan Juvvi/,f);
+  assert.match(fs.readFileSync(__dirname+'/LICENSE','utf8'),/^# PolyForm Noncommercial License 1\.0\.0/);
+  assert.match(fs.readFileSync(__dirname+'/NOTICE','utf8'),/^Required Notice: Copyright 2026 Hemavardhan Juvvi/);
 });
