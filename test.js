@@ -102,7 +102,8 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   const read=file=>fs.readFileSync(__dirname+'/'+file,'utf8');
   const nodes={},aside={};
   function element(){
-    return {style:{},add(){},append(...children){
+    const classes=new Set();
+    return {style:{},add(){},classList:{has:c=>classes.has(c),add:c=>classes.add(c),toggle:(c,on)=>on?classes.add(c):classes.delete(c)},append(...children){
       for(const e of children)if(e.id)nodes[e.id]=e;
     },getContext(){return {fillRect(){},clearRect(){}}}};
   }
@@ -119,10 +120,11 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   nodes.Mumbai.checked=false;aside.oninput();
   assert.equal(nodes.hub.textContent,'Hyderabad');
   nodes.validity.value=3600;nodes.time.value=360;aside.oninput();
-  assert.equal(nodes.path.style.opacity,0);
+  assert(nodes.path.classList.has('down'));assert(nodes.status.classList.has('bad'));
   assert.match(nodes.event.textContent,/validity/);
   nodes.time.value=359;nodes.time.oninput();
   assert.doesNotMatch(nodes.event.textContent,/validity/);
+  assert(!nodes.path.classList.has('down'));
 });
 const {exportTrace,outageWindow}=require('./trace');
 test('trace preserves outage boundaries and excludes identifying metadata',()=>{

@@ -19,8 +19,8 @@ Changing cities in the dashboard selects another synthetic terminal with its own
 
 ## From orbital coverage to warning delivery
 
-1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval.
-2. Choose **Download Kavach trace**. Open [Kavach](https://github.com/hemu171/Kavach) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute.
+1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval. A violet underline marks the drill window on the history chart, and the path diagram turns dashed while no route exists.
+2. Choose **Download Kavach trace**. Open [Kavach](https://github.com/hemu171/Kavach) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute. For a later outage choose **Start at first outage** instead.
 3. Compare warning delivery with the longest successful SOS wait. Try a later outage or change the elevation mask. The models use synthetic capacity and geometric visibility, not measured throughput.
 
 The gold strip marks samples with an eligible alternate using both a different satellite and a different gateway. The alternate with the lowest propagation time is shown and exported in the history CSV. A shared power supply, operator or ground network can still affect both paths. No capacity is reserved.

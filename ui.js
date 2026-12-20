@@ -17,7 +17,8 @@ function draw(){
   put('city',el('site').value);
   put('hub',r?.hub??'—');
   put('sat',r?'VY '+String(r.id).padStart(3,'0'):'—');
-  el('path').style.opacity=r?1:0;
+  el('path').classList.toggle('down',!r);
+  el('status').classList.toggle('bad',!r);
   put('count',row.paths);
   const alt=row.backup;
   put('backup',alt?'Backup · VY '+String(alt.id).padStart(3,'0')+' → '+alt.hub+' · '+alt.rtt.toFixed(2)+' ms':r?'No backup using both a different satellite and a different gateway.':'No backup available.');
@@ -34,7 +35,9 @@ function draw(){
     ctx.fillRect(i,120-h,1,h);
     if(backup){ctx.fillStyle='#ffd07c';ctx.fillRect(i,0,1,6)}
   });
-  ctx.fillStyle='white';ctx.fillRect(+el('time').value,0,2,120);
+  const start=el('start').valueAsNumber,duration=el('duration').valueAsNumber;
+  if(duration>0){ctx.fillStyle='#d46bff';ctx.fillRect(start*6,113,duration*6,7)}
+  ctx.fillStyle='white';ctx.fillRect(Math.min(+el('time').value,718),0,2,120);
 }
 function compute(){
   const p=fixture(el('site').value);
@@ -52,7 +55,7 @@ function compute(){
     for(const id of ['trace','download','play','time'])el(id).disabled=true;
     put('status','INVALID WINDOW');
     for(const id of ['city','hub','sat','delay','angle','count','seconds','backup','event','gaps'])put(id,'—');
-    el('path').style.opacity=0;
+    el('path').classList.add('down');el('status').classList.add('bad');
     el('plot').getContext('2d').clearRect(0,0,720,120);
     put('stats','Correct the window to recalculate.');
     return;
