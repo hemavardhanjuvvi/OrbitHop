@@ -59,7 +59,7 @@ function drawGlobe(canvas,{row,key,site,mask,online}){
     c.fillStyle='white';for(const p of chain){c.beginPath();c.arc(p.x,p.y,4.6,0,7);c.fill()}
   }
   c.font='13px system-ui';c.textBaseline='middle';
-  const pin=(name,at,color,left)=>{const p=flat(ground(at));if(p.d<0)return;c.fillStyle=color;c.beginPath();c.arc(p.x,p.y,5,0,7);c.fill();c.textAlign=left?'right':'left';const x=p.x+(left?-10:10);c.strokeStyle='#050e18';c.lineWidth=4;c.strokeText(name,x,p.y);c.fillText(name,x,p.y)};
+  const pin=(name,at,color,left)=>{const p=flat(ground(at));if(p.d<0)return;c.fillStyle=color;c.beginPath();c.arc(p.x,p.y,5,0,7);c.fill();c.textAlign=left?'right':'left';const x=p.x+(left?-10:10),y=p.y-(name==='Pune'?13:0);c.strokeStyle='#050e18';c.lineWidth=4;c.strokeText(name,x,y);c.fillText(name,x,y)};
   for(const [name,at] of Object.entries(hubs))pin(name+(online[name]?'':' (off)'),at,online[name]?'#9fc2ff':'#8a94a3',at[1]<76);
   pin(site,sites[site],r?'#72ead3':'#ff9966',sites[site][1]<76&&site!=='Pune');
   return usable;
