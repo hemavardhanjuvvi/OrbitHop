@@ -141,7 +141,7 @@ el('reset').onclick=()=>{
 el('download').onclick=()=>{
   const csv=['seconds,status,satellite,exit_satellite,isl_hops,azimuth_deg,elevation_deg,rain_fade_db,gateway,propagation_ms,paths,issues,backup_satellite,backup_gateway',...report.rows.map(({t,reason,route:r,paths,issues,backup})=>[t,reason,r?.id,r?.exit,r?.hops,r?.az.toFixed(1),r?.el.toFixed(1),r?.fade?.toFixed(2),r?.hub,r?.rtt.toFixed(3),paths,issues.join('|'),backup?.id,backup?.hub].join(','))];
   const link=document.createElement('a');
-  link.download='vyom-history.csv';
+  link.download='orbithop-history.csv';
   link.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
@@ -162,13 +162,13 @@ el('tleFile').onchange=async event=>{
 };
 el('exportTle').onclick=()=>{
   const key=el('shell').value,link=document.createElement('a');
-  link.download='vyom-'+key+'.tle';
+  link.download='orbithop-'+key+'.tle';
   link.href=URL.createObjectURL(new Blob([walkerTLE(constellations[key],Date.UTC(2026,0,1,0,30))],{type:'text/plain'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 el('trace').onclick=()=>{
   const link=document.createElement('a');
-  link.download='vyom-link.json';
+  link.download='orbithop-link.json';
   link.href=URL.createObjectURL(new Blob([exportTrace(report)],{type:'application/json'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };

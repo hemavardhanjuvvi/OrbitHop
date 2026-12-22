@@ -1,5 +1,5 @@
 {
-  "name": "vyom",
+  "name": "orbithop",
   "version": "1.1.0",
   "private": true,
   "description": "Indian LEO broadband lab: filed Starlink and Kuiper shells or SGP4 element sets, +Grid laser links, Starlink 15-second scheduling, ITU-R monsoon rain fade and regulatory gates.",
@@ -7,7 +7,7 @@
   "author": "Hemavardhan Juvvi (https://github.com/hemu171)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hemu171/Vyom.git"
+    "url": "https://github.com/hemu171/OrbitHop.git"
   },
   "engines": {
     "node": ">=22"

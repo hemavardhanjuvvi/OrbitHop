@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
-"""Regenerate itu-reference.json with ITU-Rpy (pip install itur). Not needed to run Vyom."""
+"""Regenerate itu-reference.json with ITU-Rpy (pip install itur). Not needed to run OrbitHop."""
 import json, warnings
 import itur
 warnings.filterwarnings('ignore')

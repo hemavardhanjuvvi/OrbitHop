@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
-"""Load Vyom's exported element sets with the reference Python sgp4 library (pip install sgp4)."""
+"""Load OrbitHop's exported element sets with the reference Python sgp4 library (pip install sgp4)."""
 import math, sys
 from sgp4.api import Satrec
 lines = [l for l in open(sys.argv[1]).read().splitlines() if l.strip()]

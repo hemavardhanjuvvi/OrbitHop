@@ -44,10 +44,10 @@ function monsoon(){
   return rows.join('\n');
 }
 function metrics(r){
-  return ['# TYPE vyom_connected_ratio gauge','vyom_connected_ratio '+r.availability,
-    '# TYPE vyom_longest_gap_seconds gauge','vyom_longest_gap_seconds '+r.longestGap,
-    '# TYPE vyom_route_changes gauge','vyom_route_changes '+r.switches,
-    '# TYPE vyom_p95_propagation_seconds gauge','vyom_p95_propagation_seconds '+(r.p95===null?'NaN':r.p95/1000)].join('\n');
+  return ['# TYPE orbithop_connected_ratio gauge','orbithop_connected_ratio '+r.availability,
+    '# TYPE orbithop_longest_gap_seconds gauge','orbithop_longest_gap_seconds '+r.longestGap,
+    '# TYPE orbithop_route_changes gauge','orbithop_route_changes '+r.switches,
+    '# TYPE orbithop_p95_propagation_seconds gauge','orbithop_p95_propagation_seconds '+(r.p95===null?'NaN':r.p95/1000)].join('\n');
 }
 if(require.main===module){
   if(process.argv[2]==='metrics')console.log(metrics(run(fixture())));

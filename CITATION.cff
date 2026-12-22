@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use Vyom in research or teaching, please cite it as below."
-title: "Vyom"
+message: "If you use OrbitHop in research or teaching, please cite it as below."
+title: "OrbitHop"
 abstract: "Indian LEO broadband lab: filed Starlink and Kuiper shells or SGP4 element sets, +Grid laser links, Starlink 15-second scheduling, ITU-R monsoon rain fade and regulatory gates."
 type: software
 authors:
@@ -8,7 +8,7 @@ authors:
     given-names: "Hemavardhan"
     alias: "hemu171"
     affiliation: "BITS Pilani"
-repository-code: "https://github.com/hemu171/Vyom"
+repository-code: "https://github.com/hemu171/OrbitHop"
 license: PolyForm-Noncommercial-1.0.0
 date-released: "2026-12-21"
 version: 1.1.0

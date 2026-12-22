@@ -1,6 +1,6 @@
-# Licensing Vyom
+# Licensing OrbitHop
 
-Vyom is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). This page is a plain-language summary. The licence text decides, and this is not legal advice.
+OrbitHop is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). This page is a plain-language summary. The licence text decides, and this is not legal advice.
 
 ## Free to use
 
@@ -12,7 +12,7 @@ Vyom is source-available under the [PolyForm Noncommercial License 1.0.0](LICENS
 
 Any other use by or for a company, including internal evaluation, consulting work, paid hosting, products, services, and research with an anticipated commercial application. The noncommercial licence does not let you sublicense or transfer your rights.
 
-To ask for a commercial licence, open an issue titled **Commercial licence request** at https://github.com/hemu171/Vyom or contact [hemu171 on GitHub](https://github.com/hemu171). Describe the organisation, the intended use and whether you need to distribute changes.
+To ask for a commercial licence, open an issue titled **Commercial licence request** at https://github.com/hemu171/OrbitHop or contact [hemu171 on GitHub](https://github.com/hemu171). Describe the organisation, the intended use and whether you need to distribute changes.
 
 ## Patents, violations and liability
 
@@ -20,4 +20,4 @@ The licence includes a patent licence that ends for anyone who claims the softwa
 
 ## Earlier versions
 
-Releases before this change were published under the Vyom Community License 1.0. Copies obtained under it keep those terms. Everything from this commit on is under PolyForm Noncommercial 1.0.0.
+Releases before this change were published under the OrbitHop Community License 1.0. Copies obtained under it keep those terms. Everything from this commit on is under PolyForm Noncommercial 1.0.0.

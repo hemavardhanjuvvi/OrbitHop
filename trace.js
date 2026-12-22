@@ -23,6 +23,6 @@ function exportTrace(report){
     throw Error('Invalid scenario configuration');
   }).join('');
   // v1 readers predate rain fade, so v2 is used only when a sample is lost to rain.
-  return JSON.stringify({format:states.includes('R')?'vyom-link-v2':'vyom-link-v1',seconds:10,states});
+  return JSON.stringify({format:states.includes('R')?'orbithop-link-v2':'orbithop-link-v1',seconds:10,states});
 }
 if(typeof module!=='undefined')module.exports={outageWindow,exportTrace};

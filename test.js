@@ -138,7 +138,7 @@ const {exportTrace,outageWindow}=require('./trace');
 test('trace preserves outage boundaries and excludes identifying metadata',()=>{
   const p=fixture();p.expiresAt=1200;
   const data=JSON.parse(exportTrace(run(p,720,outageWindow(5,10))));
-  assert.deepEqual(data,{format:'vyom-link-v1',seconds:10,states:'1'.repeat(30)+'G'.repeat(60)+'1'.repeat(30)+'P'.repeat(600)});
+  assert.deepEqual(data,{format:'orbithop-link-v1',seconds:10,states:'1'.repeat(30)+'G'.repeat(60)+'1'.repeat(30)+'P'.repeat(600)});
 });
 test('invalid outages and incomplete histories are rejected',()=>{
   for(const n of [NaN,1.5,-2,121])assert.throws(()=>outageWindow(0,n));
@@ -255,8 +255,8 @@ test('rain removes only paths whose fade exceeds the margin and exports a v2 tra
   }
   assert(rain>100);
   const trace=JSON.parse(exportTrace(r));
-  assert.equal(trace.format,'vyom-link-v2');assert.equal(trace.states.split('R').length-1,rain);
-  assert.equal(JSON.parse(exportTrace(run(fixture(),720))).format,'vyom-link-v1');
+  assert.equal(trace.format,'orbithop-link-v2');assert.equal(trace.states.split('R').length-1,rain);
+  assert.equal(JSON.parse(exportTrace(run(fixture(),720))).format,'orbithop-link-v1');
 });
 test('storm and fade margin inputs are validated',()=>{
   for(const change of [p=>p.fadeMargin=7,p=>p.storm={start:0,duration:0,peak:10},p=>p.storm={start:0,duration:10,peak:-1},
