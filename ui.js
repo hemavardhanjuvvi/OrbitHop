@@ -46,6 +46,11 @@ function draw(){
   if(duration>0){ctx.fillStyle='#d46bff';ctx.fillRect(start*6,113,duration*6,7)}
   ctx.fillStyle='white';ctx.fillRect(Math.min(+el('time').value,718),0,2,120);
   sky(row);
+  globe();
+}
+function globe(){
+  const row=report.rows[+el('time').value],online=Object.fromEntries(Object.keys(hubs).map(k=>[k,el(k).checked&&row.reason!=='gateway']));
+  drawGlobe(el('globe'),{row,key:el('shell').value,site:el('site').value,mask:+el('mask').value,online});
 }
 function sky(current){
   const c=el('sky').getContext('2d'),m=130,rr=106,xy=(az,e)=>{const r=(90-e)/90*rr,a=az*Math.PI/180;return [m+r*Math.sin(a),m-r*Math.cos(a)]};
@@ -167,4 +172,11 @@ el('trace').onclick=()=>{
   link.href=URL.createObjectURL(new Blob([exportTrace(report)],{type:'application/json'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
+el('globe').onpointerdown=e=>{
+  const g=el('globe');let {clientX:x,clientY:y}=e;
+  g.setPointerCapture(e.pointerId);
+  g.onpointermove=m=>{view.lon-=(m.clientX-x)*.25;view.lat=Math.max(-80,Math.min(80,view.lat+(m.clientY-y)*.25));x=m.clientX;y=m.clientY;globe()};
+  g.onpointerup=g.onpointercancel=()=>{g.onpointermove=null};
+};
+if(typeof addEventListener==='function')addEventListener('resize',globe);
 stop();compute();

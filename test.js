@@ -306,3 +306,31 @@ test('every source file carries the licence header and the licence is PolyForm N
   assert.match(fs.readFileSync(__dirname+'/LICENSE','utf8'),/^# PolyForm Noncommercial License 1\.0\.0/);
   assert.match(fs.readFileSync(__dirname+'/NOTICE','utf8'),/^Required Notice: Copyright 2026 Hemavardhan Juvvi/);
 });
+test('the globe draws the laser path that the router chose',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),read=f=>fs.readFileSync(__dirname+'/'+f,'utf8'),ctx=vm.createContext({structuredClone});
+  for(const file of ['vendor/satellite.min.js','rain.js','tle.js','model.js','coast.js','globe.js'])vm.runInContext(read(file),ctx,{filename:file});
+  const checked=vm.runInContext(`(()=>{
+    let n=0;const bad=[];
+    for(const key of ['starlink','kuiper'])for(const site of ['Kochi','Guwahati']){
+      const p=fixture(site);p.constellation=key;p.isl=true;p.online.Hyderabad=p.online.Kolkata=false;
+      for(let t=0;t<7200;t+=600){
+        const r=evaluate(t,p).route;if(!r||!r.hops)continue;
+        const shell=constellations[key],a=radius(shell),at=id=>orbit(id,t,shell),path=islPath(key,t,r.id,r.exit);
+        let km=leg(ground(sites[site]),at(r.id),a).km+leg(ground(hubs[r.hub]),at(r.exit),a).km;
+        for(let i=1;i<path.length;i++){if(!grid(key)[path[i-1]].includes(path[i]))bad.push('not a link');const u=at(path[i-1]),v=at(path[i]);km+=a*Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2])}
+        if(path.length!==r.hops+1||Math.abs(2*km/LIGHT-r.rtt)>1e-6)bad.push([key,site,t]);
+        n++;
+      }
+    }
+    return {n,bad:JSON.stringify(bad)};
+  })()`,ctx);
+  assert(checked.n>20);assert.equal(checked.bad,'[]');
+});
+test('the globe marks as usable exactly the satellites above the elevation mask',()=>{
+  for(const mask of [25,35,45])for(let t=0;t<600;t+=200)for(let id=0;id<720;id++){
+    const up=leg(ground73(),orbit(id,t)),near=dot3(ground73(),orbit(id,t))>=Math.cos(Math.acos(6371/6921*Math.cos(mask*Math.PI/180))-mask*Math.PI/180);
+    if(Math.abs(up.el-mask)>1e-3)assert.equal(near,up.el>mask);
+  }
+  function ground73(){const [la,lo]=sites.Pune.map(v=>v*Math.PI/180);return [Math.cos(la)*Math.cos(lo),Math.cos(la)*Math.sin(lo),Math.sin(la)]}
+  function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+});

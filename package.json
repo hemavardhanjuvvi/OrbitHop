@@ -1,6 +1,6 @@
 {
   "name": "vyom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Indian LEO broadband lab: filed Starlink and Kuiper shells or SGP4 element sets, +Grid laser links, Starlink 15-second scheduling, ITU-R monsoon rain fade and regulatory gates.",
   "license": "PolyForm-Noncommercial-1.0.0",

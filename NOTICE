@@ -8,3 +8,4 @@ Third-party components keep their own licences. Their notices are in licenses/:
 - vendor/satellite.min.js: satellite.js 5.0.0, Copyright (C) 2013 Shashwat Kandadai and UCSC, MIT License (licenses/satellite.js-MIT.md). Used unmodified.
 - rain.js: ports the ITU-R P.838-3 coefficient tables and P.618-13 rain attenuation steps from ITU-Rpy 0.4.0, Copyright (c) 2016 Inigo del Portillo, Massachusetts Institute of Technology, MIT License (licenses/ITU-Rpy-MIT.txt). itu-reference.json was generated with ITU-Rpy.
 - ITU-R Recommendations are published by the International Telecommunication Union. Only their equations and published coefficients are used; no ITU text is reproduced.
+- coast.js: coastlines from Natural Earth 1:110m (public domain), converted from the world-atlas 2.0.2 package, Copyright 2013-2019 Michael Bostock, ISC License (licenses/world-atlas.txt).

@@ -23,7 +23,7 @@ jobs:
       - name: Collect the offline page
         run: |
           mkdir _site
-          cp index.html model.js rain.js tle.js trace.js ui.js LICENSE NOTICE _site/
+          cp index.html model.js rain.js tle.js trace.js coast.js globe.js ui.js LICENSE NOTICE _site/
           cp -r vendor licenses _site/
       - uses: actions/upload-pages-artifact@v3
         with:

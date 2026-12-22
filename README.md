@@ -2,6 +2,10 @@
 
 [![Tests](https://github.com/hemu171/Vyom/actions/workflows/test.yml/badge.svg)](https://github.com/hemu171/Vyom/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
 
+![A globe with every satellite of Starlink's first shell and a laser path from Guwahati to Mumbai](docs/globe.png)
+
+**Try it live: [hemu171.github.io/Vyom](https://hemu171.github.io/Vyom/).**
+
 Explore how a fixed satellite terminal in India keeps its link as spacecraft move, gateways fail, monsoon rain fades the signal or service eligibility changes. Vyom runs offline in a browser from a downloaded copy. It cannot provide internet access, operate a radio or establish regulatory compliance.
 
 [Indian controls and deployment gaps](INDIA.md) · [24 benchmark runs](results.csv) · [36 constellation runs](constellations.csv) · [12 monsoon runs](monsoon.csv) · [Licensing](COMMERCIAL.md)
@@ -20,7 +24,7 @@ Explore how a fixed satellite terminal in India keeps its link as spacecraft mov
 
 ## Try it
 
-Extract the project and open **index.html** in a modern browser. Pick a city and press Play. Each settings change recomputes the entire two-hour history. The moving marker selects a ten-second sample. The path diagram is schematic.
+Extract the project and open **index.html** in a modern browser. Pick a city and press Play. Each settings change recomputes the entire two-hour history. The moving marker selects a ten-second sample. The globe shows every satellite of the shell, the ones high enough for the terminal, and the path in use. Drag it to turn it. Coastlines come from Natural Earth, and no borders are drawn.
 
 1. Start at Pune at zero seconds. Switch off Mumbai. The next eligible path uses Hyderabad. Disable all three gateways to see a full outage.
 2. Reset and compare 0 and 1 ms route tolerance. A higher tolerance retains a still-valid path when its extra propagation time is within budget.
@@ -84,7 +88,7 @@ P.618 predicts long-term statistics from the rain rate exceeded 0.01% of the tim
 
 ## From orbital coverage to warning delivery
 
-1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval. A violet underline marks the drill window on the history chart, and the path diagram turns dashed while no route exists.
+1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval. A violet underline marks the drill window on the history chart, and the path line below the globe turns orange while no route exists.
 2. Choose **Download Kavach trace**. Open [Kavach](https://github.com/hemu171/Kavach) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute. For a later outage choose **Start at first outage** instead.
 3. Compare warning delivery with the longest successful SOS wait. Try a later outage or change the elevation mask. The models use synthetic capacity and geometric visibility, not measured throughput.
 
