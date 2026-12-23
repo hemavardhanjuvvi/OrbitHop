@@ -6,7 +6,7 @@ const put=(id,value)=>el(id).textContent=value;
 for(const site of Object.keys(sites))el('site').add(new Option(site));
 for(const [key,shell] of Object.entries(constellations))el('shell').add(new Option(shell.name,key));
 const blocked={none:[],east:[{from:45,to:135,el:60}],north:[{from:315,to:45,el:40}],balcony:[{from:270,to:180,el:90}]};
-const prefix={synthetic:'VY',starlink:'SL',kuiper:'KU'};
+const prefix={synthetic:'OH',starlink:'SL',kuiper:'KU'};
 const loaded={};
 const name=id=>loaded[el('shell').value]?loaded[el('shell').value].names[id]:prefix[el('shell').value]+' '+String(id).padStart(4,'0');
 function addCheck(parent,id,title){
@@ -107,7 +107,7 @@ function compute(){
   if(!stormOk){put('validate','Storm start must be 0–119 and length 1–120 whole minutes.');for(const id of ['trace','download','play','time'])el(id).disabled=true;return}
   report=run(p,720,windowChange);
   const year=rainyear(p),hours=x=>x<10?x.toFixed(1):x.toFixed(0);
-  put('rainYear',year?'Average year at '+p.fadeMargin+' dB margin: rain cuts the link for about '+hours(year.chosen)+' h, or '+hours(year.highest)+' h if the terminal moves to the highest usable satellite.':'');
+  put('rainYear',year?'Average year at '+p.fadeMargin+' dB margin: rain cuts the link for about '+hours(year.chosen)+' h'+(hours(year.highest)!==hours(year.chosen)?', or '+hours(year.highest)+' h if the terminal moves to the highest usable satellite.':'.'):'');
   put('stats',(100*report.availability).toFixed(2)+'% connected · '+(report.backupSeconds/60).toFixed(1)+' min with backup · '+report.switches+' route changes ('+report.forcedSwitches+' forced) · longest gap '+report.longestGap+' s · P95 '+(report.p95===null?'—':report.p95.toFixed(2)+' ms'));
   put('gaps',report.outages.length?'':'No gaps in this sample.');
   for(const gap of report.outages){
