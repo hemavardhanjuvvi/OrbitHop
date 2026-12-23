@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
 // The globe: every satellite of the shell, the ones this terminal can use, and the path in use.
 const land=COAST.map(ring=>{const out=[];for(let i=0;i<ring.length;i+=2)out.push(ground([ring[i],ring[i+1]]));return out});

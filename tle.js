@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
 // Real orbits from two-line element sets, propagated with SGP4 by the vendored satellite.js (MIT).
 // CelesTrak publishes Starlink and Kuiper element sets that this module reads offline.

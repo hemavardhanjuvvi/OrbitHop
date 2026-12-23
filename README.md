@@ -1,10 +1,10 @@
 # OrbitHop · Indian LEO broadband lab
 
-[![Tests](https://github.com/hemu171/OrbitHop/actions/workflows/test.yml/badge.svg)](https://github.com/hemu171/OrbitHop/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
+[![Tests](https://github.com/hemavardhanjuvvi/OrbitHop/actions/workflows/test.yml/badge.svg)](https://github.com/hemavardhanjuvvi/OrbitHop/actions/workflows/test.yml) ![Licence: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm%20Noncommercial%201.0.0-blue)
 
 ![A globe with every satellite of Starlink's first shell and a laser path from Guwahati to Mumbai](docs/globe.png)
 
-**Try it live: [hemu171.github.io/OrbitHop](https://hemu171.github.io/OrbitHop/).**
+**Try it live: [hemavardhanjuvvi.github.io/OrbitHop](https://hemavardhanjuvvi.github.io/OrbitHop/).**
 
 Explore how a fixed satellite terminal in India keeps its link as spacecraft move, gateways fail, monsoon rain fades the signal or service eligibility changes. OrbitHop runs offline in a browser from a downloaded copy. It cannot provide internet access, operate a radio or establish regulatory compliance.
 
@@ -89,7 +89,7 @@ P.618 predicts long-term statistics from the rain rate exceeded 0.01% of the tim
 ## From orbital coverage to warning delivery
 
 1. Reset the dashboard. Set the shared backhaul outage to start at minute 0 and last 10 minutes. All eligible gateways go offline for that interval. A violet underline marks the drill window on the history chart, and the path line below the globe turns orange while no route exists.
-2. Choose **Download SignalTriage trace**. Open [SignalTriage](https://github.com/hemu171/SignalTriage) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute. For a later outage choose **Start at first outage** instead.
+2. Choose **Download SignalTriage trace**. Open [SignalTriage](https://github.com/hemavardhanjuvvi/SignalTriage) and expand **Satellite outage comparison**. Load the JSON and keep the start minute at zero with one shared slot per minute. For a later outage choose **Start at first outage** instead.
 3. Compare warning delivery with the longest successful SOS wait. Try a later outage or change the elevation mask. The models use synthetic capacity and geometric visibility, not measured throughput.
 
 The gold strip marks samples with an eligible alternate using both a different satellite and a different gateway. The alternate with the lowest propagation time is shown and exported in the history CSV. A shared power supply, operator or ground network can still affect both paths. No capacity is reserved.

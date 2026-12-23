@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 // Coastlines from Natural Earth 1:110m (public domain, not covered by the licence above), by way of the world-atlas package (ISC licence).
 // Each ring is a flat list: latitude, longitude, latitude, longitude, ... No borders are drawn.
 'use strict';

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+# Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 """Load OrbitHop's exported element sets with the reference Python sgp4 library (pip install sgp4)."""
 import math, sys
 from sgp4.api import Satrec

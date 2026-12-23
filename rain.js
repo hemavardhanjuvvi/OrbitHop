@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemu171)
+// Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
 // Rain fade on the terminal's slant path, ported from the ITU-R recommendations as implemented in
 // ITU-Rpy (MIT). P.838-3 gives specific attenuation, P.839-4 the rain height and P.618-13 steps 1-9
