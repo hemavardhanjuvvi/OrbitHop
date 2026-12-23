@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 'use strict';
-const {fixture,run,sites,constellations,loadTLE}=require('./model');
+const {fixture,run,rainyear,sites,constellations,loadTLE}=require('./model');
 const {RAIN_SITES}=require('./rain');
 const {walkerTLE}=require('./tle');
 const cases={
@@ -43,6 +43,16 @@ function monsoon(){
   }
   return rows.join('\n');
 }
+// Hours per year lost to rain, from the ITU's long-term statistics, over one day of orbits.
+function rainyears(){
+  const rows=['site,constellation,fade_margin_db,hours_lost_highest_satellite,hours_lost_fastest_path'];
+  for(const site of Object.keys(sites))for(const shell of ['starlink','kuiper'])for(const margin of [3,6,10,15]){
+    const p=fixture(site);p.constellation=shell;p.fadeMargin=margin;
+    const y=rainyear(p,86400,120);
+    rows.push([site,shell,margin,y.highest.toFixed(1),y.chosen.toFixed(1)].join(','));
+  }
+  return rows.join('\n');
+}
 function metrics(r){
   return ['# TYPE orbithop_connected_ratio gauge','orbithop_connected_ratio '+r.availability,
     '# TYPE orbithop_longest_gap_seconds gauge','orbithop_longest_gap_seconds '+r.longestGap,
@@ -53,6 +63,7 @@ if(require.main===module){
   if(process.argv[2]==='metrics')console.log(metrics(run(fixture())));
   else if(process.argv[2]==='constellations')console.log(shells());
   else if(process.argv[2]==='monsoon')console.log(monsoon());
+  else if(process.argv[2]==='rainyear')console.log(rainyears());
   else if(process.argv[2]==='export-tle'){
     const shell=constellations[process.argv[3]];
     if(!shell)throw Error('Usage: node cli.js export-tle synthetic|starlink|kuiper [ISO start]');
@@ -65,4 +76,4 @@ if(require.main===module){
   }
   else console.log(benchmark());
 }
-module.exports={benchmark,metrics,shells,monsoon};
+module.exports={benchmark,metrics,shells,monsoon,rainyears};

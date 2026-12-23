@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Required Notice: Copyright 2026 Hemavardhan Juvvi (https://github.com/hemavardhanjuvvi)
 "use strict";
-const Rain=typeof module==='undefined'?{rainAttenuation,stormRate}:require('./rain');
+const Rain=typeof module==='undefined'?{rainAttenuation,stormRate,rainShare}:require('./rain');
 const Orbits=typeof module==='undefined'?{createSet}:require('./tle');
 const R=6371, rad=Math.PI/180, MU=398600, EARTH_DAY=86164, LIGHT=299.792458;
 const sites={Pune:[18.52,73.86],Jaipur:[26.91,75.79],Kochi:[9.93,76.27],Guwahati:[26.14,91.74]};
@@ -213,7 +213,8 @@ function evaluate(t,p,previous,span=1){
   const route=old&&(!epoch||old.rtt<=paths[0].rtt+p.margin)?old:paths[0];
   const forced=Boolean(previous&&!old);
   const backup=paths.find(x=>x.id!==route.id&&x.hub!==route.hub)??null;
-  return {t,issues,reason:'connected',paths:paths.length,route,backup,forced};
+  const highest=paths.reduce((m,x)=>Math.max(m,x.el),0);
+  return {t,issues,reason:'connected',paths:paths.length,route,backup,forced,highest};
 }
 function run(p,count=720,change=()=>{}){
   if(!Number.isInteger(count)||count<1||count>8640)throw RangeError('Invalid duration');
@@ -241,4 +242,18 @@ function run(p,count=720,change=()=>{}){
   return {rows,outages,longestGap,switches,forcedSwitches:forced,backupSeconds:rows.filter(r=>r.backup).length*10,
     availability:delays.length/count,p95:delays[Math.ceil(delays.length*.95)-1]??null};
 }
-if(typeof module!=='undefined')module.exports={fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit,azimuth,constellations,grid,loadTLE,tleSets};
+// Hours of an average year in which rain alone cuts the link. For every moment of the orbit, P.618 gives the share of
+// the year in which rain exceeds the margin at that elevation. Weather does not follow satellites, so the two average.
+// highest: the terminal moves to the highest usable satellite when it rains. chosen: it stays on the fastest path.
+function rainyear(p,seconds=7200,step=60){
+  const q={...structuredClone(p),storm:null},known=new Map(),hours=8766/100;
+  const share=el=>{const k=Math.round(el*4)/4;if(!known.has(k))known.set(k,Rain.rainShare(p.site,k,p.fadeMargin));return known.get(k)};
+  let n=0,best=0,kept=0,prev=null;
+  for(let t=0;t<seconds;t+=step){
+    const row=evaluate(t,q,prev,step);prev=row.route;
+    if(!row.route)continue;
+    n++;best+=share(row.highest);kept+=share(row.route.el);
+  }
+  return n?{highest:best/n*hours,chosen:kept/n*hours,samples:n}:null;
+}
+if(typeof module!=='undefined')module.exports={rainyear,fixture,requirements,policy,evaluate,run,sites,hubs,leg,orbit,azimuth,constellations,grid,loadTLE,tleSets};

@@ -18,7 +18,7 @@ jobs:
         run: |
           pip install itur
           cd tools && python3 itu_reference.py && cd ..
-          node -e "const a=require('./tools/itu-reference.json').rows,b=require('./itu-reference.json').rows;if(a.length!==b.length||a.some((r,i)=>Math.abs(r[4]-b[i][4])>1e-6*Math.max(1,b[i][4])))process.exit(1)"
+          node -e "const a=require('./tools/itu-reference.json'),b=require('./itu-reference.json');for(const k of ['rows','yearly'])if(a[k].length!==b[k].length||a[k].some((r,i)=>Math.abs(r[4]-b[k][i][4])>1e-6*Math.max(1,b[k][i][4])))process.exit(1)"
       - name: Check generated element sets with Python sgp4
         run: |
           pip install sgp4

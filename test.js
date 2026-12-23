@@ -229,16 +229,32 @@ test('unknown shells, routing flags and malformed sectors are configuration erro
 test('constellation benchmark reproduces the published data',()=>{
   assert.equal(shells(),require('fs').readFileSync(__dirname+'/constellations.csv','utf8').trim().replaceAll('\r',''));
 });
-const {rainAttenuation,stormRate,coefficients}=require('./rain');
+const {rainAttenuation,stormRate,coefficients,yearlyFade,rainShare}=require('./rain');
 const {parseTLE,walkerTLE,checksum}=require('./tle');
 const {loadTLE,tleSets}=require('./model');
-const {monsoon}=require('./cli');
+const {monsoon,rainyears}=require('./cli'),{rainyear}=require('./model');
 test('rain fade port matches ITU-Rpy for 360 site, frequency, elevation and rate cases',()=>{
   const ref=require('./itu-reference.json');
   assert.equal(ref.rows.length,360);
   for(const [site,f,el,rate,a] of ref.rows)assert(Math.abs(rainAttenuation(site,el,rate,f)-a)<=1e-4*Math.max(a,1e-3),site+' '+f+' '+el+' '+rate);
   const {k,alpha}=coefficients(12,45);assert(k>0.02&&k<0.03&&alpha>1.1&&alpha<1.25);
   assert.throws(()=>rainAttenuation('Delhi',40,10));assert.throws(()=>rainAttenuation('Pune',2,10));
+});
+test('yearly rain statistics match ITU-Rpy for 320 cases and invert cleanly',()=>{
+  const ref=require('./itu-reference.json').yearly;
+  assert.equal(ref.length,320);
+  for(const [site,f,el,p,a] of ref)assert(Math.abs(yearlyFade(site,el,p,f)-a)<=1e-5*a,[site,f,el,p].join(' '));
+  for(const site of ['Pune','Kochi'])for(const margin of [3,10])for(const el of [25,50,80])
+    assert(Math.abs(yearlyFade(site,el,rainShare(site,el,margin))-margin)<1e-6);
+  assert.equal(rainShare('Pune',80,60),0.001);assert.equal(rainShare('Kochi',25,0.1),5);
+  assert.throws(()=>yearlyFade('Pune',40,0.0001));assert.throws(()=>yearlyFade('Pune',40,6));assert.throws(()=>yearlyFade('Delhi',40,1));
+});
+test('hours lost to rain average the ITU statistics over the satellites in view',()=>{
+  assert.equal(rainyears(),require('fs').readFileSync(__dirname+'/rainyear.csv','utf8').trim());
+  const p=fixture('Kochi');p.constellation='starlink';p.storm={start:0,duration:60,peak:200};
+  const y=rainyear(p),all=Array.from({length:66},(_,i)=>rainShare('Kochi',25+i,10)*87.66);
+  assert.equal(y.samples,120);assert(y.highest<=y.chosen&&y.chosen<Math.max(...all)&&y.highest>Math.min(...all));
+  p.clear=false;assert.equal(rainyear(p),null);
 });
 test('storm profile is a raised cosine inside its window only',()=>{
   const s={start:10,duration:20,peak:80};

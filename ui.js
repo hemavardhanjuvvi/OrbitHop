@@ -106,6 +106,8 @@ function compute(){
   const stormOk=!p.storm||(Number.isInteger(p.storm.start)&&p.storm.start>=0&&p.storm.start<=119&&Number.isInteger(p.storm.duration)&&p.storm.duration>=1&&p.storm.duration<=120);
   if(!stormOk){put('validate','Storm start must be 0–119 and length 1–120 whole minutes.');for(const id of ['trace','download','play','time'])el(id).disabled=true;return}
   report=run(p,720,windowChange);
+  const year=rainyear(p),hours=x=>x<10?x.toFixed(1):x.toFixed(0);
+  put('rainYear',year?'Average year at '+p.fadeMargin+' dB margin: rain cuts the link for about '+hours(year.chosen)+' h, or '+hours(year.highest)+' h if the terminal moves to the highest usable satellite.':'');
   put('stats',(100*report.availability).toFixed(2)+'% connected · '+(report.backupSeconds/60).toFixed(1)+' min with backup · '+report.switches+' route changes ('+report.forcedSwitches+' forced) · longest gap '+report.longestGap+' s · P95 '+(report.p95===null?'—':report.p95.toFixed(2)+' ms'));
   put('gaps',report.outages.length?'':'No gaps in this sample.');
   for(const gap of report.outages){

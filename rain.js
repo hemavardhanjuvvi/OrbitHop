@@ -46,10 +46,25 @@ function rainAttenuation(site,el,rate,f=12,tau=45){
   const v001=1/(1+Math.sqrt(sin)*(31*(1-Math.exp(-(el/(1+xi))))*Math.sqrt(Lr*gamma)/f**2-0.45));
   return gamma*Lr*v001;
 }
+// Attenuation exceeded for p percent of an average year, P.618-13 step 10. Valid from 0.001 to 5 percent.
+function yearlyFade(site,el,p,f=12,tau=45){
+  if(!(p>=0.001&&p<=5))throw RangeError('P.618 covers 0.001 to 5 percent of the year');
+  const s=RAIN_SITES[site],A=rainAttenuation(site,el,s?.r001,f,tau),lat=Math.abs(s.lat),sin=Math.sin(el*deg);
+  const beta=p>=1||lat>=36?0:-0.005*(lat-36)+(el>=25?0:1.8-4.25*sin);
+  return A*(p/0.01)**-(0.655+0.033*Math.log(p)-0.045*Math.log(A)-beta*(1-p)*sin);
+}
+// Percent of the year in which rain costs more than margin dB at this elevation, held to the method's range.
+function rainShare(site,el,margin,f=12){
+  let lo=Math.log(0.001),hi=Math.log(5);
+  if(yearlyFade(site,el,0.001,f)<=margin)return 0.001;
+  if(yearlyFade(site,el,5,f)>=margin)return 5;
+  for(let i=0;i<40;i++){const mid=(lo+hi)/2;if(yearlyFade(site,el,Math.exp(mid),f)>margin)lo=mid;else hi=mid}
+  return Math.exp((lo+hi)/2);
+}
 // A storm cell passing over the terminal: raised-cosine rain rate from start to start + duration.
 function stormRate(storm,t){
   if(!storm)return 0;
   const x=(t/60-storm.start)/storm.duration;
   return x<0||x>1?0:storm.peak*(1-Math.cos(2*Math.PI*x))/2;
 }
-if(typeof module!=='undefined')module.exports={RAIN_SITES,coefficients,rainAttenuation,stormRate};
+if(typeof module!=='undefined')module.exports={RAIN_SITES,coefficients,rainAttenuation,yearlyFade,rainShare,stormRate};

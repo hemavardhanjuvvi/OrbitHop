@@ -18,7 +18,8 @@ Explore how a fixed satellite terminal in India keeps its link as spacecraft mov
 | Routing | Bent pipe, or +Grid laser links with multi-source Dijkstra to Indian gateways | Brute-force shortest paths |
 | Assignment | Continuous with a latency tolerance, or Starlink's 15-second global cadence | Switch timing on every sample |
 | Sky | Elevation mask and obstruction wedges, with a sky plot like a dish obstruction map | Every served satellite lies outside blocked sky |
-| Weather | ITU-R P.838-3, P.839-4 and P.618-13 rain fade on the terminal slant path at 12 GHz | 360 cases from [ITU-Rpy](https://github.com/inigodelportillo/ITU-Rpy), worst relative error 4 × 10⁻⁶ |
+| Weather | ITU-R P.838-3, P.839-4 and P.618-13 rain fade on the terminal slant path at 12 GHz | 680 cases from [ITU-Rpy](https://github.com/inigodelportillo/ITU-Rpy), worst relative error 4 × 10⁻⁶ |
+| Average year | Hours lost to rain per year from the P.618-13 long-term statistics, averaged over the satellites in view | Same reference set, and the inverse recovers the margin |
 | Policy | Indian authorisation, registration, binding, evidence window and restricted-area gates | Rule-by-rule tests ([INDIA.md](INDIA.md)) |
 | Output | SignalTriage link trace, history CSV, Prometheus gauges, TLE export | Format tests and the SignalTriage importer |
 
@@ -70,7 +71,7 @@ node cli.js export-tle kuiper > kuiper.tle
 
 ## Monsoon rain fade
 
-The **Monsoon storm** panel passes a rain cell over the terminal. The rain rate rises and falls as a raised cosine between the start and end minutes. For each visible satellite, OrbitHop computes Ku-band (12 GHz, circular polarisation) attenuation on the terminal's slant path with the ITU-R P.618-13 method. Specific attenuation follows P.838-3, and rain height and terrain height come from the ITU maps (P.839-4, P.1511) at each city. A satellite whose fade exceeds the margin is unusable, so low satellites drop out first. When every visible satellite is faded, the sample is a rain outage, exported to SignalTriage as R in a orbithop-link-v2 trace.
+The **Monsoon storm** panel passes a rain cell over the terminal. The rain rate rises and falls as a raised cosine between the start and end minutes. For each visible satellite, OrbitHop computes Ku-band (12 GHz, circular polarisation) attenuation on the terminal's slant path with the ITU-R P.618-13 method. Specific attenuation follows P.838-3, and rain height and terrain height come from the ITU maps (P.839-4, P.1511) at each city. A satellite whose fade exceeds the margin is unusable, so low satellites drop out first. When every visible satellite is faded, the sample is a rain outage, exported to SignalTriage as R in an orbithop-link-v2 trace.
 
 The city option uses the rain rate that ITU-R P.837-7 expects to be exceeded 0.01% of an average year. That is 63 mm/h in Pune, 62 in Jaipur, 89 in Guwahati and 107 in Kochi.
 
@@ -85,6 +86,25 @@ node cli.js monsoon   # regenerates monsoon.csv
 | Guwahati · rain outage | 2230 s | 1410 s | 0 s |
 
 P.618 predicts long-term statistics from the rain rate exceeded 0.01% of the time. Applying it to the instantaneous rate of one storm is an engineering approximation. Gateway rain, site diversity, adaptive coding and gaseous, cloud and scintillation losses are not modelled.
+
+### Hours lost in an average year
+
+One storm shows how an outage looks. It does not say how often it happens. For that P.618 has a statistical method: the fade exceeded for a given share of the year at a given elevation. OrbitHop inverts it to get the share of the year in which rain exceeds the margin, and averages that over every minute of the orbit, since weather does not follow the satellites. The page shows the result for the current settings.
+
+| Hours of rain outage per year, Starlink shell 1 | 3 dB margin | 6 dB | 10 dB | 15 dB |
+|---|---:|---:|---:|---:|
+| Pune | 14.4 | 3.4 | 0.9 | 0.2 |
+| Jaipur | 13.1 | 3.3 | 1.0 | 0.3 |
+| Guwahati | 20.6 | 5.6 | 1.7 | 0.5 |
+| Kochi | 37.7 | 11.8 | 3.7 | 1.1 |
+
+A terminal in Kochi loses about four times as many hours as one in Pune at the same margin. Going from 6 to 10 dB saves Kochi eight hours a year. Moving to the highest satellite when it rains, instead of staying on the fastest path, saves 1 to 6% on the dense Starlink shell in Kochi and Jaipur and up to 25% on Kuiper's (Kochi at 15 dB), where the fastest path is often a low satellite.
+
+~~~sh
+node cli.js rainyear   # regenerates rainyear.csv, both shells, over one day of orbits
+~~~
+
+These hours count rain at the terminal alone. The method is stated for a fixed elevation and shares between 0.001% and 5% of the year, and real years differ from the average one.
 
 ## From orbital coverage to warning delivery
 
