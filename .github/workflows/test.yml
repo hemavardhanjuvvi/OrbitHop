@@ -16,11 +16,11 @@ jobs:
       - run: node --test test.js
       - name: Recompute the rain fade reference with ITU-Rpy
         run: |
-          pip install itur
+          pip install itur==0.4.0
           cd tools && python3 itu_reference.py && cd ..
           node -e "const a=require('./tools/itu-reference.json'),b=require('./itu-reference.json');for(const k of ['rows','yearly'])if(a[k].length!==b[k].length||a[k].some((r,i)=>Math.abs(r[4]-b[k][i][4])>1e-6*Math.max(1,b[k][i][4])))process.exit(1)"
       - name: Check generated element sets with Python sgp4
         run: |
-          pip install sgp4
+          pip install sgp4==2.27
           node cli.js export-tle starlink > /tmp/starlink.tle
           python3 tools/check_tle.py /tmp/starlink.tle

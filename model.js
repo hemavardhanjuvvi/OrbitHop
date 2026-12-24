@@ -104,8 +104,10 @@ function validStorm(s){
 function blockedBy(sectors,az,el){
   return sectors.some(({from,to,el:top})=>el<top&&(from<to?az>=from&&az<to:az>=from||az<to));
 }
-// Starlink reassigns terminals on a global 15 s cadence at seconds 12, 27, 42 and 57.
-function crossesEpoch(t,span){
+// Starlink reassigns terminals on a global 15 s cadence at seconds 12, 27, 42 and 57 of the UTC minute.
+// Walker shells start on a whole minute. A loaded file starts at its newest epoch, on any second.
+function crossesEpoch(t,span,key){
+  t+=(tleSets.get(key)?.start??0)/1000%60;
   return Math.floor((t-12)/15)>Math.floor((t-span-12)/15);
 }
 const coords=Object.fromEntries(Object.entries({...sites,...hubs}).map(([k,v])=>[k,ground(v)]));
@@ -209,7 +211,7 @@ function evaluate(t,p,previous,span=1){
   if(!paths.length)return blocked(!visible?'sky_mask':!clearSky?'obstructed':!dry?'rain':'no_common_view');
   paths.sort((x,y)=>x.rtt-y.rtt);
   const old=paths.find(x=>x.id===previous?.id&&x.hub===previous.hub);
-  const epoch=p.scheduler!=='starlink15'||crossesEpoch(t,span);
+  const epoch=p.scheduler!=='starlink15'||crossesEpoch(t,span,p.constellation);
   const route=old&&(!epoch||old.rtt<=paths[0].rtt+p.margin)?old:paths[0];
   const forced=Boolean(previous&&!old);
   const backup=paths.find(x=>x.id!==route.id&&x.hub!==route.hub)??null;

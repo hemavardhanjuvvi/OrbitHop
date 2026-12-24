@@ -49,6 +49,7 @@ function draw(){
   globe();
 }
 function globe(){
+  if(!report)return;
   const row=report.rows[+el('time').value],online=Object.fromEntries(Object.keys(hubs).map(k=>[k,el(k).checked&&row.reason!=='gateway']));
   drawGlobe(el('globe'),{row,key:el('shell').value,site:el('site').value,mask:+el('mask').value,online});
 }
@@ -72,6 +73,19 @@ function sky(current){
   for(const {route} of report.rows)if(route){const [x,y]=xy(route.az,route.el);c.fillRect(x-1,y-1,2,2)}
   if(current.route){const [x,y]=xy(current.route.az,current.route.el);c.fillStyle='white';c.beginPath();c.arc(x,y,5,0,7);c.fill()}
 }
+// Nothing from the last valid run may stay on screen next to inputs that did not produce it.
+function invalid(message,what){
+  stop();
+  report=null;
+  put('validate',message);
+  for(const id of ['trace','download','play','time'])el(id).disabled=true;
+  put('status','INVALID '+what);
+  for(const id of ['city','hub','sat','delay','angle','count','seconds','backup','event','gaps'])put(id,'—');
+  put('rainYear','');
+  el('path').classList.add('down');el('status').classList.add('bad');
+  for(const id of ['plot','sky','globe']){const c=el(id);c.getContext('2d').clearRect(0,0,c.width,c.height)}
+  put('stats','Correct the '+what.toLowerCase()+' to recalculate.');
+}
 function compute(){
   const p=fixture(el('site').value);
   for(const k of Object.keys(requirements))p[k]=el(k).checked;
@@ -90,21 +104,12 @@ function compute(){
   let windowChange;
   try{
     windowChange=outageWindow(el('start').valueAsNumber,el('duration').valueAsNumber);
-  }catch(e){
-    stop();
-    put('validate',e.message);
-    for(const id of ['trace','download','play','time'])el(id).disabled=true;
-    put('status','INVALID WINDOW');
-    for(const id of ['city','hub','sat','delay','angle','count','seconds','backup','event','gaps'])put(id,'—');
-    el('path').classList.add('down');el('status').classList.add('bad');
-    el('plot').getContext('2d').clearRect(0,0,720,120);
-    put('stats','Correct the window to recalculate.');
-    return;
-  }
+  }catch(e){return invalid(e.message,'WINDOW')}
+  const whole=(x,low,high)=>Number.isInteger(x)&&x>=low&&x<=high;
+  if(p.storm&&!(whole(p.storm.start,0,119)&&whole(p.storm.duration,1,120)))
+    return invalid('Storm start must be 0–119 and length 1–120 whole minutes.','STORM');
   put('validate','');
   for(const id of ['trace','download','play','time'])el(id).disabled=false;
-  const stormOk=!p.storm||(Number.isInteger(p.storm.start)&&p.storm.start>=0&&p.storm.start<=119&&Number.isInteger(p.storm.duration)&&p.storm.duration>=1&&p.storm.duration<=120);
-  if(!stormOk){put('validate','Storm start must be 0–119 and length 1–120 whole minutes.');for(const id of ['trace','download','play','time'])el(id).disabled=true;return}
   report=run(p,720,windowChange);
   const year=rainyear(p),hours=x=>x<10?x.toFixed(1):x.toFixed(0);
   put('rainYear',year?'Average year at '+p.fadeMargin+' dB margin: rain cuts the link for about '+hours(year.chosen)+' h'+(hours(year.highest)!==hours(year.chosen)?', or '+hours(year.highest)+' h if the terminal moves to the highest usable satellite.':'.'):'');

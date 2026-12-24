@@ -113,7 +113,7 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   for(const [id,value] of Object.entries({time:0,mask:25,margin:1,site:'Pune',validity:86400,shell:'synthetic',routing:'bent',scheduler:'continuous',obstruction:'none',storm:'0',fade:10}))nodes[id].value=value;
   nodes.stormStart.valueAsNumber=30;nodes.stormLength.valueAsNumber=60;
   nodes.start.valueAsNumber=nodes.duration.valueAsNumber=nodes.offset.valueAsNumber=0;
-  const ctx=vm.createContext({structuredClone,clearInterval,Option:class {},document:{
+  const ctx=vm.createContext({structuredClone,clearInterval,setInterval:()=>1,Option:class {},document:{
     getElementById:id=>nodes[id],createElement:element,querySelector:()=>aside}});
   for(const [,file] of read('index.html').matchAll(/<script src="([^"]+)"/g))
     vm.runInContext(read(file),ctx,{filename:file});
@@ -133,6 +133,15 @@ test('dashboard draws the selected scenario and handles denied evidence',()=>{
   nodes.shell.value='starlink';nodes.routing.value='bent';nodes.obstruction.value='none';nodes.site.value='Kochi';nodes.storm.value='150';nodes.fade.value=6;aside.oninput();
   assert.match(nodes.gaps.textContent+nodes.stats.textContent,/./);assert.match(nodes.rainNote.textContent,/106.62/);
   const before=nodes.stats.textContent;nodes.storm.value='0';aside.oninput();assert.notEqual(nodes.stats.textContent,before);
+  // An impossible storm must stop playback and clear the last city's results.
+  nodes.play.onclick();assert.equal(nodes.play.textContent,'Pause');
+  nodes.storm.value='150';nodes.stormLength.valueAsNumber=0;nodes.site.value='Pune';aside.oninput();
+  assert.equal(nodes.play.textContent,'Play ×100');assert(nodes.play.disabled&&nodes.trace.disabled);
+  assert.equal(nodes.status.textContent,'INVALID STORM');assert(nodes.status.classList.has('bad'));
+  for(const id of ['city','hub','sat','delay'])assert.equal(nodes[id].textContent,'—');
+  assert.doesNotMatch(nodes.stats.textContent,/connected/);
+  nodes.stormLength.valueAsNumber=60;aside.oninput();
+  assert.equal(nodes.city.textContent,'Pune');assert(!nodes.play.disabled);assert.match(nodes.stats.textContent,/connected/);
 });
 const {exportTrace,outageWindow}=require('./trace');
 test('trace preserves outage boundaries and excludes identifying metadata',()=>{
@@ -308,6 +317,25 @@ test('SGP4 on exported element sets reproduces the analytic shell',()=>{
   const a=run(p),q=fixture();q.constellation='starlink';const b=run(q);
   assert.equal(a.availability,1);assert(Math.abs(a.p95-b.p95)<0.2);
   p.isl=true;assert.equal(evaluate(0,p).reason,'configuration');
+});
+test('loaded element sets keep the Starlink cadence on UTC seconds',()=>{
+  for(const second of [0,7,41]){
+    const info=loadTLE(walkerTLE(constellations.starlink,Date.UTC(2026,0,1,0,30,second)));
+    assert.equal(info.start/1000%60,second);
+    const p=fixture();p.constellation=info.key;p.scheduler='starlink15';p.margin=0;
+    let prev=null,n=0;
+    for(const {t,route:r,forced} of run(p,360).rows){
+      if(r&&prev&&!forced&&(r.id!==prev.id||r.hub!==prev.hub)){
+        const utc=second+t;n++;
+        assert([12,27,42,57].some(k=>(utc-k+60)%60<10),'switch at UTC second '+utc%60);
+      }
+      prev=r;
+    }
+    assert(n>5);
+  }
+});
+test('element set export rejects a date that cannot be read',()=>{
+  assert.throws(()=>walkerTLE(constellations.synthetic,Date.parse('yesterday')),/not a valid date/);
 });
 test('monsoon benchmark reproduces the published data',()=>{
   assert.equal(monsoon(),require('fs').readFileSync(__dirname+'/monsoon.csv','utf8').trim().replaceAll('\r',''));

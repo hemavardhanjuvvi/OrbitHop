@@ -73,6 +73,7 @@ function createSet(text){
 // Export a Walker shell as circular element sets aligned with the model's Earth-fixed frame,
 // so other SGP4 tools can load the same constellation.
 function walkerTLE(shell,startMs){
+  if(!Number.isFinite(startMs))throw Error('The start time is not a valid date. Use a form like 2026-01-01T00:30:00Z.');
   const gmst=SGP4.gstime(new Date(startMs))/DEG2RAD,a=EARTH_RADIUS+shell.altitude;
   const motion=86400/(2*Math.PI*Math.sqrt(a**3/398600));
   const day=new Date(startMs),jan1=Date.UTC(day.getUTCFullYear(),0,1);
