@@ -47,7 +47,7 @@ The **Constellation** panel swaps the synthetic fleet for shells taken from publ
 | Kuiper 630 km | 34 × 34 = 1156 | 630 km | 51.9° |
 
 - **Laser links** route over a +Grid of inter-satellite links, which is Hypatia's default topology. Each satellite links to its two neighbours in the same plane and to the same slot in the two adjacent planes. A multi-source Dijkstra search finds the shortest path from any satellite the terminal can see to any online Indian gateway. Only Indian gateways are used, so the controls in [INDIA.md](INDIA.md) still apply.
-- **Starlink-style assignment** changes satellites only on the globally synchronised 15-second cadence at seconds 12, 27, 42 and 57 that measurement studies found ([Tanveer et al.](https://arxiv.org/abs/2307.00402), [Mohan et al.](https://arxiv.org/abs/2310.09242)). The one exception is losing the current satellite, which forces an immediate switch. Forced switches are counted separately.
+- **Starlink-style assignment** changes satellites only on the globally synchronised 15-second cadence that measurement studies found, at seconds 12, 27, 42 and 57 of the UTC minute ([Tanveer et al.](https://arxiv.org/abs/2307.00402), [Mohan et al.](https://arxiv.org/abs/2310.09242)). The one exception is losing the current satellite, which forces an immediate switch. Forced switches are counted separately.
 - **Obstruction** blocks wedges of sky by azimuth and elevation, the way a dish's obstruction map does. The sky plot draws the serving satellite for every sample over the red blocked wedges. Samples where every visible satellite is blocked export as visibility gaps (S).
 
 Try Kochi on Starlink shell 1, then switch off Mumbai and Hyderabad. With bent-pipe routing the terminal loses service, because no satellite sees both Kochi and Kolkata. Switch to laser links and it reconnects over one or more ISL hops, at higher latency.
@@ -60,13 +60,13 @@ The run takes Mumbai and Hyderabad offline from minute 20 to minute 50. Laser li
 
 ## Real satellites from CelesTrak
 
-**Or load TLE file** reads a two-line element file, such as the Starlink or Kuiper groups that [CelesTrak](https://celestrak.org) publishes. Download the file yourself; OrbitHop never fetches anything. OrbitHop checks every line's checksum, propagates each satellite with SGP4 through the vendored [satellite.js](https://github.com/shashwatak/satellite-js) and starts the run at the newest epoch in the file. Every five minutes it propagates the whole file and keeps only satellites that could come within view of an Indian site or gateway. A test confirms this misses none. A 4408-satellite file takes about 0.6 s for the first run and 40 ms after that, because positions are cached. Laser links need a Walker shell, so they are off for TLE files.
+**Or load TLE file** reads a two-line element file, such as the Starlink or Kuiper groups that [CelesTrak](https://celestrak.org) publishes. Download the file yourself; OrbitHop never fetches anything. OrbitHop checks every line's checksum, propagates each satellite with SGP4 through the vendored [satellite.js](https://github.com/shashwatak/satellite-js) and starts the run at the newest epoch in the file. Every five minutes it propagates the whole file and keeps only satellites that could come within view of an Indian site or gateway. A test confirms this misses none. The Starlink cadence stays on UTC seconds, whichever second the file starts on. A 4408-satellite file takes about 0.6 s for the first run and 40 ms after that, because positions are cached. Laser links need a Walker shell, so they are off for TLE files.
 
 **Export shell as TLE** writes the selected Walker shell as circular element sets aligned with OrbitHop's Earth-fixed frame, so the same constellation can be loaded in other SGP4 tools.
 
 ~~~sh
 node cli.js tle starlink.txt Kochi     # Prometheus gauges for a downloaded element file
-node cli.js export-tle kuiper > kuiper.tle
+node cli.js export-tle kuiper > kuiper.tle     # optional start time, such as 2026-01-01T00:30:00Z
 ~~~
 
 ## Monsoon rain fade
